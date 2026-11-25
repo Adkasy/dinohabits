@@ -75,6 +75,7 @@ import { IconButton } from "./components/IconButton";
 import { Modal } from "./components/Modal";
 import { MyDino } from "./components/MyDino";
 import { RecordModal, TaskModal } from "./components/ActivityModals";
+import { useDatePicker } from "./useDatePicker";
 
 const Insights = lazy(() => import("./components/Insights"));
 type Page = "today" | "habits" | "insights" | "dino";
@@ -86,13 +87,6 @@ const NAV = [
   { id: "insights", label: "Insights", icon: BarChart3 },
   { id: "dino", label: "My Dino", icon: Egg },
 ] as const;
-
-function canOpenDatePicker(input: HTMLInputElement): boolean {
-  // On iOS, the native date picker opens when the input receives focus.
-  return (
-    typeof input.showPicker === "function" && !CSS.supports("-webkit-touch-callout: none")
-  );
-}
 
 export function App() {
   const [repository] = useState(makeRepository);
@@ -121,7 +115,7 @@ export function App() {
   const [celebrate, setCelebrate] = useState(false);
   const [taskTitle, setTaskTitle] = useState("");
   const [taskDate, setTaskDate] = useState(today);
-  const taskDateInput = useRef<HTMLInputElement>(null);
+  const { inputRef: taskDateInput, pickerEvents: taskDatePickerEvents } = useDatePicker();
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [importing, setImporting] = useState<AppData | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -662,6 +656,14 @@ export function App() {
           )}
           <div className="page-heading">
             <div>
+              {page === "today" && (
+                <p className="mobile-header-date">
+                  {selectedDate !== currentDate && <span>Today · </span>}
+                  <time className="today-date" dateTime={currentDate}>
+                    {fullDate}
+                  </time>
+                </p>
+              )}
               <p className="eyebrow">
                 {page === "today"
                   ? "LET’S GROW, ONE DAY AT A TIME"
@@ -672,14 +674,6 @@ export function App() {
                       : "A LITTLE FRIEND FOR THE JOURNEY"}
               </p>
               <h1>{titles[page]}</h1>
-              {page === "today" && (
-                <p className="mobile-header-date">
-                  {selectedDate !== currentDate && <span>Today · </span>}
-                  <time className="today-date" dateTime={currentDate}>
-                    {fullDate}
-                  </time>
-                </p>
-              )}
               <p className="page-subtitle">
                 {page === "today"
                   ? "Make time for your habits and plan what matters today."
@@ -762,7 +756,7 @@ export function App() {
                     </section>
                     <div className="weekly-summary card">
                       <div className="section-heading">
-                        <span className="eyebrow">THIS WEEK</span>
+                        <h2>This Week</h2>
                         <div className="habit-header-actions">
                           <IconButton
                             className="icon-button info-button"
@@ -979,40 +973,7 @@ export function App() {
                         >
                           <Plus size={20} />
                         </IconButton>
-                        <label
-                          className="task-add-date"
-                          onMouseDown={(event) => {
-                            const input = taskDateInput.current;
-                            if (
-                              event.button === 0 &&
-                              input &&
-                              !input.disabled &&
-                              canOpenDatePicker(input)
-                            ) {
-                              event.preventDefault();
-                            }
-                          }}
-                          onClick={(event) => {
-                            const input = taskDateInput.current;
-                            if (!input || input.disabled) return;
-                            if (canOpenDatePicker(input)) {
-                              try {
-                                if (
-                                  event.detail > 0 &&
-                                  document.activeElement === input
-                                ) {
-                                  input.blur();
-                                }
-                                input.showPicker();
-                                event.preventDefault();
-                                return;
-                              } catch {
-                                // Fall back to the browser's default date control.
-                              }
-                            }
-                            if (document.activeElement !== input) input.focus();
-                          }}
-                        >
+                        <label className="task-add-date" {...taskDatePickerEvents}>
                           Due date
                           <input
                             ref={taskDateInput}

@@ -1879,6 +1879,12 @@ fieldset {
 .field input::placeholder {
   color: var(--muted);
 }
+.habit-start-date:enabled {
+  cursor: pointer;
+}
+.habit-start-date:enabled::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
 .option-row {
   display: flex;
   gap: 7px;
@@ -2468,10 +2474,15 @@ fieldset {
   }
   .mobile-header-date {
     display: block;
-    margin-top: 8px;
-    color: var(--muted);
+    color: var(--accent-strong);
     font-size: 12px;
     font-weight: 650;
+  }
+  .mobile-header-date .today-date {
+    color: inherit;
+  }
+  .mobile-header-date + .eyebrow {
+    display: none;
   }
   .page-subtitle {
     font-size: 12px;
@@ -2854,6 +2865,18 @@ fieldset {
   .weekly-summary > .section-heading {
     grid-column: 1;
     grid-row: 1;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+  .weekly-summary .info-button {
+    background: transparent;
+  }
+  .weekly-summary .info-button:focus-visible,
+  .weekly-summary .info-button:active {
+    background: var(--accent-tint);
+  }
+  .weekly-summary .button-tooltip {
+    inset-inline: 0 auto;
   }
   .weekly-summary .progress-ring {
     grid-column: 2;
