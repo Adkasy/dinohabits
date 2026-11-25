@@ -176,28 +176,35 @@ export function petProgress(xp: number) {
     names: ["Little egg", "Baby dino", "Growing dino", "Mighty dino"] as const,
   };
 }
-export function weeklyStats(data: AppData, date: string) {
-  const dates = dateRange(weekStart(date), 7);
-  let planned = 0,
-    completed = 0;
+export function weeklyProgress(data: AppData, date: string) {
+  const start = weekStart(date);
+  const dates = dateRange(start, 7);
+  const habits = [];
   for (const h of data.habits) {
     const active = dates.filter((d) => scheduledOn(h, d));
     if (!active.length) continue;
     const c = configOn(h, active[active.length - 1]);
     const count = active.filter((d) => isComplete(logFor(data.logs, h.id, d))).length;
-    if (c.schedule === "weekly") {
-      planned += Math.min(c.times_per_week, active.length);
-      completed += Math.min(count, c.times_per_week);
-    } else {
-      planned += active.length;
-      completed += count;
-    }
+    const planned =
+      c.schedule === "weekly" ? Math.min(c.times_per_week, active.length) : active.length;
+    habits.push({ id: h.id, name: c.name, planned, completed: Math.min(count, planned) });
   }
+  const planned = habits.reduce((sum, habit) => sum + habit.planned, 0);
+  const completed = habits.reduce((sum, habit) => sum + habit.completed, 0);
   return {
-    planned,
-    completed,
-    percent: planned ? Math.round((completed / planned) * 100) : 0,
+    start,
+    end: dates[6],
+    habits,
+    total: {
+      planned,
+      completed,
+      percent: planned ? Math.round((completed / planned) * 100) : 0,
+    },
   };
+}
+
+export function weeklyStats(data: AppData, date: string) {
+  return weeklyProgress(data, date).total;
 }
 export function dayStats(data: AppData, date: string) {
   const habits = data.habits.filter((h) => scheduledOn(h, date));

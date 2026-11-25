@@ -1,14 +1,5 @@
 import { useState } from "react";
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Circle,
-  Clock3,
-  Minus,
-  MoveHorizontal,
-  X,
-} from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock3, X } from "lucide-react";
 import {
   configOn,
   dateLabel,
@@ -24,19 +15,21 @@ import {
 
 const statuses = {
   complete: { label: "Tercapai", Icon: Check },
-  partial: { label: "Belum mencapai target", Icon: Circle },
-  missed: { label: "Terlewat", Icon: X },
-  flexible: { label: "Hari fleksibel", Icon: MoveHorizontal },
-  off: { label: "Di luar jadwal", Icon: Minus },
+  missed: { label: "Tidak dilakukan", Icon: X },
   pending: { label: "Menunggu", Icon: Clock3 },
 };
 type Status = keyof typeof statuses;
 
-function statusFor(habit: Habit, date: string, today: string, log?: HabitLog): Status {
+function statusFor(
+  habit: Habit,
+  date: string,
+  today: string,
+  log?: HabitLog,
+): Status | null {
   if (date <= today && isComplete(log)) return "complete";
-  if (date <= today && log && log.value > 0) return "partial";
-  if (!scheduledOn(habit, date)) return "off";
-  if (configOn(habit, date).schedule === "weekly") return "flexible";
+  if (date <= today && log && log.value > 0) return date === today ? "pending" : "missed";
+  if (!scheduledOn(habit, date) || configOn(habit, date).schedule === "weekly")
+    return null;
   return date < today ? "missed" : "pending";
 }
 
@@ -114,6 +107,10 @@ export function HabitHistory({ data, today }: { data: AppData; today: string }) 
             tabIndex={0}
           >
             <table className="history-table" aria-label="Riwayat habit per tanggal">
+              <colgroup>
+                <col className="history-name-col" />
+                <col span={7} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Habit</th>
@@ -143,6 +140,7 @@ export function HabitHistory({ data, today }: { data: AppData; today: string }) 
                     {dates.map((date) => {
                       const log = logs.get(habit.id)?.get(date);
                       const status = statusFor(habit, date, today, log);
+                      if (!status) return <td key={date} />;
                       const label = statuses[status].label;
                       const detail =
                         log && log.metric !== "check" && log.value > 0
@@ -167,7 +165,6 @@ export function HabitHistory({ data, today }: { data: AppData; today: string }) 
               </li>
             ))}
           </ul>
-          <p className="field-hint">Habit mingguan bisa dikerjakan di hari mana aja.</p>
         </>
       ) : (
         <p className="muted history-empty">

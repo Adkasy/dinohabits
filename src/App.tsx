@@ -36,6 +36,7 @@ import {
   Archive,
   Home,
   AlertCircle,
+  Info,
 } from "lucide-react";
 import {
   configOn,
@@ -55,7 +56,7 @@ import {
   today,
   updatedHabit,
   weeklyCount,
-  weeklyStats,
+  weeklyProgress,
   weekStart,
   xpTotal,
   type AppData,
@@ -99,6 +100,7 @@ export function App() {
   const [habitForm, setHabitForm] = useState<Habit | "new" | null>(null);
   const [recording, setRecording] = useState<Habit | null>(null);
   const [settings, setSettings] = useState(false);
+  const [showWeeklyInfo, setShowWeeklyInfo] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -331,7 +333,23 @@ export function App() {
 
   const xp = xpTotal(data.logs),
     pet = petProgress(xp),
-    weekly = weeklyStats(data, currentDate);
+    week = weeklyProgress(data, currentDate),
+    weekly = week.total;
+  const fullDate = dateLabel(currentDate, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const themeButton = (
+    <button
+      className="icon-button theme-toggle"
+      aria-label={theme === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"}
+      onClick={toggleTheme}
+    >
+      {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+    </button>
+  );
   const dates = dateRange(weekStart(selectedDate), 7);
   const habitsToday = data.habits.filter((h) => scheduledOn(h, selectedDate));
   const daily = dayStats(data, selectedDate);
@@ -533,57 +551,28 @@ export function App() {
           </span>
         </div>
         <div className="sidebar-footer">
-          <span
-            className={`storage-indicator ${repository.mode === "demo" ? "demo-indicator" : ""}`}
-          />
-          <span>
-            {repository.mode === "demo" ? "Demo workspace" : "Saved on this device"}
-          </span>
-          <button
-            className="icon-button"
-            aria-label="Buka settings"
-            onClick={() => setSettings(true)}
-          >
-            <Settings2 size={18} />
-          </button>
-        </div>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <Leaf size={16} />
-            <span>Your personal growth space</span>
-          </div>
-          <div className="topbar-actions">
-            <time className="today-date" dateTime={currentDate}>
-              {dateLabel(currentDate, {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </time>
+          <time className="today-date" dateTime={currentDate}>
+            {fullDate}
+          </time>
+          <div className="sidebar-utilities">
+            <span
+              className={`storage-indicator ${repository.mode === "demo" ? "demo-indicator" : ""}`}
+            />
+            <span>
+              {repository.mode === "demo" ? "Demo workspace" : "Saved on this device"}
+            </span>
+            {themeButton}
             <button
-              className="icon-button theme-toggle"
-              aria-label={
-                theme === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"
-              }
-              onClick={toggleTheme}
-            >
-              {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
-            </button>
-            <button
-              className="icon-button mobile-settings"
+              className="icon-button"
               aria-label="Buka settings"
               onClick={() => setSettings(true)}
             >
-              <Settings2 size={19} />
+              <Settings2 size={18} />
             </button>
-            <span className="profile-badge" aria-label="Personal workspace">
-              A
-            </span>
           </div>
-        </header>
+        </div>
+      </aside>
+      <div className="main-shell">
         <main id="main" className="main-content">
           {repository.mode === "demo" && (
             <div className="demo-banner">
@@ -689,7 +678,14 @@ export function App() {
                     <div className="weekly-summary card">
                       <div className="section-heading">
                         <span className="eyebrow">THIS WEEK</span>
-                        <TrendingIcon />
+                        <button
+                          className="icon-button weekly-info-button"
+                          aria-label="Cara hitung target mingguan"
+                          aria-haspopup="dialog"
+                          onClick={() => setShowWeeklyInfo(true)}
+                        >
+                          <Info size={19} />
+                        </button>
                       </div>
                       <div
                         className="progress-ring"
@@ -708,12 +704,15 @@ export function App() {
                         </div>
                       </div>
                       <p>
-                        <strong>{weekly.completed}</strong> dari {weekly.planned} target
-                        habit
+                        {weekly.planned ? (
+                          <>
+                            <strong>{weekly.completed}</strong> dari {weekly.planned}{" "}
+                            target habit
+                          </>
+                        ) : (
+                          "Belum ada target minggu ini"
+                        )}
                       </p>
-                      <span className="muted weekly-explanation">
-                        Total jadwal Senin–Minggu, termasuk hari yang belum lewat.
-                      </span>
                       <button className="text-button" onClick={() => setPage("insights")}>
                         View insights <ArrowUpRight size={15} />
                       </button>
@@ -1033,17 +1032,29 @@ export function App() {
         </main>
       </div>
       <nav className="mobile-nav" aria-label="Navigasi mobile">
-        {NAV.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            className={page === id ? "active" : ""}
-            aria-current={page === id ? "page" : undefined}
-            onClick={() => setPage(id)}
-          >
-            <Icon size={20} />
-            <span>{label}</span>
+        <div className="mobile-nav-date">
+          <time className="today-date" dateTime={currentDate}>
+            {fullDate}
+          </time>
+          {themeButton}
+        </div>
+        <div className="mobile-nav-tabs">
+          {NAV.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              className={page === id ? "active" : ""}
+              aria-current={page === id ? "page" : undefined}
+              onClick={() => setPage(id)}
+            >
+              <Icon size={20} />
+              <span>{label}</span>
+            </button>
+          ))}
+          <button aria-label="Buka settings" onClick={() => setSettings(true)}>
+            <Settings2 size={20} />
+            <span>Settings</span>
           </button>
-        ))}
+        </div>
       </nav>
       {toast && (
         <div className="toast" role="status">
@@ -1091,6 +1102,76 @@ export function App() {
             notify("Task diperbarui.");
           }}
         />
+      )}
+      {showWeeklyInfo && (
+        <Modal
+          title="Cara hitung target mingguan"
+          onClose={() => setShowWeeklyInfo(false)}
+        >
+          <div className="weekly-details">
+            <p className="muted">
+              {dateLabel(week.start, { weekday: "long", day: "numeric", month: "long" })}
+              {" – "}
+              {dateLabel(week.end, {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </p>
+            {weekly.planned > 0 ? (
+              <table className="weekly-detail-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Habit</th>
+                    <th scope="col">Tercapai / Target</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {week.habits.map((habit) => (
+                    <tr key={habit.id}>
+                      <th scope="row">{habit.name}</th>
+                      <td>
+                        {habit.completed}/{habit.planned}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    <td>
+                      {weekly.completed}/{weekly.planned} ({weekly.percent}%)
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            ) : (
+              <p>Belum ada target minggu ini.</p>
+            )}
+            <p>
+              Persentase = target tercapai ÷ total target × 100%. Target dihitung untuk
+              satu minggu penuh, termasuk hari yang belum lewat.
+            </p>
+            <p>
+              Habit harian atau hari tertentu dihitung sejak habit aktif. Untuk habit
+              fleksibel, jumlah sesi mengikuti target mingguan dan jumlah hari aktif yang
+              tersedia.
+            </p>
+            <p className="weekly-example">
+              <strong>Contoh</strong>
+              <br />
+              Belajar dan Baca mulai Rabu, jadi masing-masing punya 5 target sampai
+              Minggu. Lari punya target 3 sesi bebas. Kalau masing-masing tercapai sekali:
+              <br />
+              Tercapai: 1 + 1 + 1 = 3
+              <br />
+              Total target: 5 + 5 + 3 = 13
+              <br />
+              Persentase: 3 ÷ 13 × 100% ≈ 23%
+            </p>
+          </div>
+        </Modal>
       )}
       {settings && (
         <Modal title="Your space, your settings" onClose={() => setSettings(false)}>
@@ -1220,8 +1301,4 @@ export function App() {
       )}
     </div>
   );
-}
-
-function TrendingIcon() {
-  return <BarChart3 size={20} className="muted" />;
 }

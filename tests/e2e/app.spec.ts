@@ -9,6 +9,10 @@ test("habit progress persists, XP is idempotent, and task completion awards no X
   await expect(
     page.getByRole("heading", { name: "Your first small step." }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Cara hitung target mingguan" }).click();
+  const emptyWeek = page.getByRole("dialog", { name: "Cara hitung target mingguan" });
+  await expect(emptyWeek.getByText("Belum ada target minggu ini.")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "New habit", exact: true }).click();
   await page.getByLabel("Nama habit").fill("Stretch");
   await page.getByRole("button", { name: "Create habit", exact: true }).click();
@@ -155,6 +159,7 @@ test("archive preserves XP, theme survives reload, and screens fit phone/tablet/
   await page.goto("/?demo=1");
   for (const width of [1440, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
+    await expect(page.locator("time.today-date:visible")).toBeVisible();
     for (const name of ["Today", "Habits", "Insights", "My Dino"]) {
       await page
         .getByRole("button", {
@@ -173,6 +178,13 @@ test("archive preserves XP, theme survives reload, and screens fit phone/tablet/
       ).toBe(true);
     }
   }
+  await page.getByRole("button", { name: "Buka settings" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Your space, your settings" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Ganti ke tema terang" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(errors).toEqual([]);
 });
 
@@ -217,9 +229,25 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
     );
   }, data);
   await page.goto("/");
-  await expect(page.locator("time.today-date")).toHaveText("Rabu, 25 November 2026");
+  await expect(page.locator("time.today-date:visible")).toHaveText(
+    "Rabu, 25 November 2026",
+  );
   await expect(page.getByText("3 dari 13 target habit")).toBeVisible();
-  await expect(page.getByText(/Total jadwal Senin–Minggu/)).toBeVisible();
+  const weekInfo = page.getByRole("button", { name: "Cara hitung target mingguan" });
+  await weekInfo.focus();
+  await page.keyboard.press("Enter");
+  const details = page.getByRole("dialog", { name: "Cara hitung target mingguan" });
+  await expect(
+    details.getByText("Senin, 23 November – Minggu, 29 November 2026"),
+  ).toBeVisible();
+  await expect(details.getByRole("cell", { name: "1/5", exact: true })).toHaveCount(2);
+  await expect(details.getByRole("cell", { name: "1/3", exact: true })).toBeVisible();
+  await expect(
+    details.getByRole("cell", { name: "3/13 (23%)", exact: true }),
+  ).toBeVisible();
+  await expect(details.getByText(/5 \+ 5 \+ 3 = 13/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(weekInfo).toBeFocused();
   await page.getByRole("button", { name: "View insights" }).click();
   const table = page.getByRole("table", { name: "Riwayat habit per tanggal" });
   await expect(
@@ -228,14 +256,22 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
   const studyRow = table
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name: study.name, exact: true }) });
-  await expect(studyRow.getByRole("cell", { name: "Di luar jadwal" })).toHaveCount(2);
+  await expect(studyRow.locator("td:empty")).toHaveCount(2);
+  await expect(studyRow.getByRole("cell", { name: "Menunggu", exact: true })).toHaveCount(
+    4,
+  );
   await expect(
     studyRow.getByRole("cell", { name: "Tercapai (30/30 menit)" }),
   ).toBeVisible();
   const runRow = table
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name: run.name, exact: true }) });
-  await expect(runRow.getByRole("cell", { name: "Hari fleksibel" })).toHaveCount(6);
+  await expect(runRow.locator("td:empty")).toHaveCount(6);
+  await page.evaluate(() => document.fonts.ready);
+  const columns = table.locator("thead th");
+  const currentWidths = await columns.evaluateAll((cells) =>
+    cells.map((cell) => cell.getBoundingClientRect().width),
+  );
   await page.getByRole("button", { name: "Minggu riwayat sebelumnya" }).click();
   await expect(
     table.getByRole("columnheader", { name: "Rabu, 18 November 2026" }),
@@ -244,13 +280,38 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name: earlier.name }) });
   await expect(
-    earlierRow.getByRole("cell", { name: "Belum mencapai target (15/30 menit)" }),
+    earlierRow.getByRole("cell", { name: "Tidak dilakukan (15/30 menit)" }),
   ).toBeVisible();
-  await expect(earlierRow.getByRole("cell", { name: "Terlewat" })).toHaveCount(4);
+  await expect(
+    earlierRow.getByRole("cell", { name: "Tidak dilakukan", exact: true }),
+  ).toHaveCount(4);
+  expect(
+    await columns.evaluateAll((cells) =>
+      cells.map((cell) => cell.getBoundingClientRect().width),
+    ),
+  ).toEqual(currentWidths);
   await page.getByRole("button", { name: "Minggu riwayat berikutnya" }).click();
   await expect(
     table.getByRole("columnheader", { name: "Rabu, 25 November 2026" }),
   ).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const scroller = page.getByRole("region", { name: "Gulir tabel riwayat" });
+  const { scrolled, frozen } = await scroller.evaluate((element) => {
+    const firstColumn = element.querySelector("tbody th")!;
+    const startX = firstColumn.getBoundingClientRect().left;
+    element.scrollLeft = element.scrollWidth;
+    return {
+      scrolled: element.scrollLeft > 0,
+      frozen: Math.abs(firstColumn.getBoundingClientRect().left - startX) < 1,
+    };
+  });
+  expect(scrolled && frozen).toBe(true);
+  const trend = page.getByRole("img", { name: /Tren Belajar hal baru/ });
+  await expect(trend.getByText("12 Nov", { exact: true })).toBeVisible();
+  const firstDate = (await trend.getByText("12 Nov", { exact: true }).boundingBox())!;
+  const zero = (await trend.getByText("0", { exact: true }).boundingBox())!;
+  expect(firstDate.x - (zero.x + zero.width)).toBeGreaterThanOrEqual(8);
+  expect(firstDate.y - (zero.y + zero.height)).toBeGreaterThanOrEqual(4);
 });
 
 test("future tasks remain reachable and editable", async ({ page }) => {

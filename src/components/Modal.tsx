@@ -16,20 +16,27 @@ export function Modal({
     dialog.showModal();
     return () => dialog.close();
   }, []);
+  function dismiss() {
+    ref.current?.close();
+    onClose();
+  }
   return (
     <dialog
       ref={ref}
       className="modal"
       aria-label={title}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) dismiss();
       }}
     >
       <div className="modal-inner">
         <div className="section-heading">
           <h2>{title}</h2>
-          <button className="icon-button" aria-label="Tutup dialog" onClick={onClose}>
+          <button className="icon-button" aria-label="Tutup dialog" onClick={dismiss}>
             <X size={20} />
           </button>
         </div>
