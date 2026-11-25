@@ -238,10 +238,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
             aria-label={`Tren ${selected.name} selama 14 hari`}
           >
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-              <LineChart
-                data={trend}
-                margin={{ top: 16, right: 12, left: -25, bottom: 0 }}
-              >
+              <LineChart data={trend} margin={{ top: 16, right: 12, left: 4, bottom: 8 }}>
                 <CartesianGrid
                   vertical={false}
                   stroke="var(--border)"
@@ -251,12 +248,18 @@ export default function Insights({ data, date }: { data: AppData; date: string }
                   dataKey="date"
                   axisLine={false}
                   tickLine={false}
-                  minTickGap={35}
+                  interval="preserveStartEnd"
+                  minTickGap={24}
+                  padding={{ left: 12, right: 12 }}
+                  tickMargin={12}
+                  height={36}
                   tick={{ fill: "var(--muted)", fontSize: 12 }}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
+                  width={54}
+                  tickMargin={12}
                   tick={{ fill: "var(--muted)", fontSize: 12 }}
                 />
                 <Tooltip contentStyle={tooltipStyle} />
