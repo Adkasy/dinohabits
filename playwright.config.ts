@@ -8,7 +8,8 @@ export default defineConfig({
   timeout: 30000,
   use: {
     baseURL: process.env.BASE_URL || "http://127.0.0.1:5174",
-    channel: process.env.PW_CHANNEL || "msedge",
+    channel:
+      process.env.PW_CHANNEL || (process.platform === "win32" ? "msedge" : "chromium"),
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
