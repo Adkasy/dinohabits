@@ -1099,8 +1099,12 @@ export function App() {
             </p>
             <p>
               A <strong className="guide-highlight">green check</strong> means you reached
-              the target. For a <strong>checklist habit</strong>, tap the box to mark it
-              done.
+              your target.
+            </p>
+            <p>
+              For a <strong className="guide-highlight">checklist habit</strong> like
+              making your bed, tap the <strong>empty square</strong> to the right of the
+              habit name. It turns into a green check straight away.
             </p>
             <div className="guide-example">
               <strong>Example</strong>

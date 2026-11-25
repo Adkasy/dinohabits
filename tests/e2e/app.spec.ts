@@ -215,6 +215,7 @@ test("archive preserves XP, theme survives reload, and screens fit phone/tablet/
   await habitHelp.focus();
   await page.keyboard.press("Enter");
   const help = page.getByRole("dialog", { name: "How habit tracking works" });
+  await expect(help.getByText(/making your bed/)).toBeVisible();
   await expect(help.getByText("2 km", { exact: true })).toBeVisible();
   await expect(help.getByText("20 XP", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Choose a habit date")).not.toBeFocused();
