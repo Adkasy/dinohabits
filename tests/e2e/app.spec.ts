@@ -133,6 +133,7 @@ test("overdue tasks can be deleted and restored; future tasks keep their date", 
 
 test("backup export/import restores data and demo stays isolated", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("button", { name: "Reset demo" })).toHaveCount(0);
   await page.getByRole("button", { name: "Add 3 example habits" }).click();
   await expect(
     page.getByRole("heading", { name: "Study something new", exact: true }),
@@ -157,16 +158,18 @@ test("backup export/import restores data and demo stays isolated", async ({ page
   await page.getByRole("button", { name: "Add task", exact: true }).click();
   await page.getByRole("button", { name: "Open settings", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "Your space, your settings" });
-  await settings.getByRole("button", { name: "Reset demo" }).click();
+  await expect(settings.getByRole("button", { name: "Reset demo" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const resetButton = page
+    .locator(".demo-banner")
+    .getByRole("button", { name: "Reset demo" });
+  await resetButton.click();
   const reset = page.getByRole("dialog", { name: "Reset the demo?" });
   await reset.getByRole("button", { name: "Cancel" }).click();
-  await expect(settings).toBeVisible();
-  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", { name: "Edit task Only in the demo" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Open settings", exact: true }).click();
-  await settings.getByRole("button", { name: "Reset demo" }).click();
+  await resetButton.click();
   await reset.getByRole("button", { name: "Reset demo" }).click();
   await expect(page.getByRole("status")).toHaveText(/Demo reset to sample data/);
   await expect(
@@ -439,17 +442,18 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
 test("future tasks remain reachable and editable", async ({ page }) => {
   await page.goto("/");
   const dateInput = page.getByLabel("New task date");
-  const dateRow = page.locator(".task-add-date");
-  await dateInput.evaluate((input: HTMLInputElement) => {
-    input.showPicker = () => {
-      input.dataset.pickerCalls = String(Number(input.dataset.pickerCalls ?? 0) + 1);
-    };
-  });
-  await dateRow.click({ position: { x: 10, y: 10 } });
-  await expect(dateInput).toHaveAttribute("data-picker-calls", "1");
+  const openDateInput = page.locator(".task-add-date input:open");
+  await page.locator(".task-add-date").click({ position: { x: 10, y: 10 } });
+  await expect(openDateInput).toHaveCount(1);
+  await expect(dateInput).not.toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(openDateInput).toHaveCount(0);
+  await dateInput.focus();
   await expect(dateInput).toBeFocused();
   await dateInput.click({ position: { x: 7, y: 8 } });
-  await expect(dateInput).toHaveAttribute("data-picker-calls", "2");
+  await expect(openDateInput).toHaveCount(1);
+  await expect(dateInput).not.toBeFocused();
+  await page.keyboard.press("Escape");
   await page.getByLabel("New task", { exact: true }).fill("Film tomorrow");
   await dateInput.fill(shiftDate(today(), 1));
   await page.getByRole("button", { name: "Add task", exact: true }).click();
