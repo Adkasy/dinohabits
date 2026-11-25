@@ -1094,27 +1094,24 @@ export function App() {
         <Modal title="How habit tracking works" onClose={() => setShowHabitInfo(false)}>
           <div className="guide-content">
             <p>
-              <strong className="guide-highlight">Tap +</strong> to log a quantity or
-              duration. Open it again to see or update your saved total.
-            </p>
-            <p>
-              A <strong className="guide-highlight">green check</strong> means you reached
-              your target.
+              <strong className="guide-highlight">Tap +</strong> to enter an amount or
+              duration. Tap it again to see or edit what you saved.
             </p>
             <p>
               For a <strong className="guide-highlight">checklist habit</strong> like
-              making your bed, tap the <strong>empty square</strong> to the right of the
-              habit name. It turns into a green check straight away.
+              making your bed, tap the <strong>empty square</strong> next to its name when
+              you’re done. A green check appears right away.
             </p>
             <div className="guide-example">
               <strong>Example</strong>
               <p>
-                Your run target is <strong>3 km</strong>. If you log <strong>2 km</strong>
-                , your progress is saved and the <strong>+</strong> stays.
+                If your run target is <strong>3 km</strong> and you log{" "}
+                <strong>2 km</strong>, your progress is saved and the <strong>+</strong>{" "}
+                stays.
               </p>
               <p>
-                Once your total reaches <strong>3 km</strong>, the button shows a{" "}
-                <strong className="guide-highlight">green check</strong> and you earn{" "}
+                Reach <strong>3 km</strong> to see the{" "}
+                <strong className="guide-highlight">green check</strong> and earn{" "}
                 <strong>20 XP</strong>.
               </p>
             </div>
