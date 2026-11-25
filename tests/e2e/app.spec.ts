@@ -280,7 +280,6 @@ test("archive preserves XP, theme survives reload, and screens fit phone/tablet/
   await page.goto("/?demo=1");
   for (const width of [1440, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
-    await expect(page.locator("time.today-date:visible")).toBeVisible();
     for (const name of ["Today", "Habits", "Insights", "My Dino"]) {
       await page
         .getByRole("button", {
@@ -288,6 +287,9 @@ test("archive preserves XP, theme survives reload, and screens fit phone/tablet/
           exact: true,
         })
         .click();
+      const visibleDate = page.locator("time.today-date:visible");
+      if (name === "Today" || width > 760) await expect(visibleDate).toBeVisible();
+      else await expect(visibleDate).toHaveCount(0);
       if (name === "Insights")
         await expect(
           page.getByRole("heading", { name: "Small steps, over time." }),
@@ -312,6 +314,118 @@ test("archive preserves XP, theme survives reload, and screens fit phone/tablet/
   await expect(habitHelp).toBeFocused();
   await switchTheme(page, "light");
   expect(errors).toEqual([]);
+});
+
+test("habits can start earlier and keep previous check-ins when edited", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-25T04:00:00Z"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "New habit", exact: true }).click();
+  await page.getByLabel("Habit name").fill("Evening stretch");
+  const start = page.getByLabel("Start date");
+  await expect(start).toHaveValue("2026-11-25");
+  await start.fill("2026-11-26");
+  const create = page.getByRole("button", { name: "Create habit", exact: true });
+  await create.click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Choose a valid start date on or before today.",
+  );
+  await start.fill("2026-11-24");
+  await create.click();
+  await expect(page.getByText("0 of 6 habit targets")).toBeVisible();
+
+  const viewedDate = page.getByLabel("Choose a habit date");
+  const addCheckIn = page.getByRole("button", {
+    name: "Log Evening stretch",
+    exact: true,
+  });
+  await viewedDate.fill("2026-11-23");
+  await expect(addCheckIn).toHaveCount(0);
+  await viewedDate.fill("2026-11-24");
+  await addCheckIn.click();
+  await expect(page.getByText("20 / 100 XP", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Habits", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Evening stretch", exact: true }).click();
+  await expect(start).toHaveValue("2026-11-24");
+  await start.fill("2026-11-25");
+  const save = page.getByRole("button", { name: "Save changes", exact: true });
+  await save.click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Start date can’t be after your first check-in.",
+  );
+  await start.fill("2026-11-22");
+  await save.click();
+  await expect(page.getByRole("dialog", { name: "Edit habit" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(page.getByText("1 of 7 habit targets")).toBeVisible();
+  await viewedDate.fill("2026-11-22");
+  await addCheckIn.click();
+  await expect(page.getByText("40 / 100 XP", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("40 / 100 XP", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Insights", exact: true }).click();
+  const history = page.getByRole("table", { name: "Habit history by date" });
+  await expect(history.getByRole("cell", { name: "Completed", exact: true })).toHaveCount(
+    1,
+  );
+  await page.getByRole("button", { name: "Previous history week" }).click();
+  await expect(history.getByRole("cell", { name: "Completed", exact: true })).toHaveCount(
+    1,
+  );
+  await expect(history.getByRole("rowheader", { name: "Evening stretch" })).toBeVisible();
+});
+
+test("mobile Today and cross-year history dates fit their headings", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-30T04:00:00Z"));
+  await page.goto("/?demo=1");
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 950 });
+    await page.getByRole("button", { name: "Today", exact: true }).click();
+    const todayHeader = page.locator(".page-heading .mobile-header-date");
+    if (width <= 760) {
+      await expect(todayHeader).toHaveText("Wednesday, 30 December 2026");
+      await expect(todayHeader).toBeVisible();
+      await expect(
+        page.getByRole("navigation", { name: "Mobile navigation" }).locator("time"),
+      ).toHaveCount(0);
+      await page.getByLabel("Choose a habit date").fill("2026-12-29");
+      await expect(todayHeader).toHaveText("Today · Wednesday, 30 December 2026");
+      await page.getByRole("button", { name: "Back to today" }).click();
+    } else {
+      await expect(todayHeader).toBeHidden();
+      await expect(page.locator(".sidebar time")).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Insights", exact: true }).click();
+    const weekLabel = page.locator(".history-week-label");
+    await expect(weekLabel).toHaveText("28 Dec 2026 – 3 Jan 2027");
+    const layout = await weekLabel.evaluate((label) => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const text = range.getBoundingClientRect();
+      const card = label.closest(".habit-history")!.getBoundingClientRect();
+      const controls = label.parentElement!.getBoundingClientRect();
+      return {
+        fits: controls.left >= card.left && controls.right <= card.right,
+        oneLine: text.height < Number.parseFloat(getComputedStyle(label).fontSize) * 1.8,
+        pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
+      };
+    });
+    expect(layout).toEqual({ fits: true, oneLine: true, pageFits: true });
+    await page.getByRole("button", { name: "Previous history week" }).click();
+    await expect(weekLabel).toHaveText("21 Dec – 27 Dec 2026");
+    await page.getByRole("button", { name: "Next history week" }).click();
+    await expect(weekLabel).toHaveText("28 Dec 2026 – 3 Jan 2027");
+    if (width <= 760) {
+      const scroll = page.getByRole("region", { name: "Scrollable habit history" });
+      await scroll.evaluate((element) => {
+        element.scrollLeft = 100;
+      });
+      expect(await scroll.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    }
+  }
 });
 
 test("weekly goals explain their total and history distinguishes gaps from flexible days", async ({

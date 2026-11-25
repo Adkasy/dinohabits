@@ -438,6 +438,9 @@ svg {
   line-height: 1.25;
   margin-top: 7px;
 }
+.mobile-header-date {
+  display: none;
+}
 .page-subtitle {
   color: var(--muted);
   font-size: 13px;
@@ -1439,9 +1442,13 @@ summary.task-disclosure::-webkit-details-marker {
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
+}
+.history-week-label {
+  white-space: nowrap;
 }
 .history-scroll {
   overflow-x: auto;
@@ -2459,6 +2466,13 @@ fieldset {
     max-width: 430px;
     margin-top: 8px;
   }
+  .mobile-header-date {
+    display: block;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 650;
+  }
   .page-subtitle {
     font-size: 12px;
     margin-top: 9px;
@@ -2625,13 +2639,8 @@ fieldset {
     right: 0;
     border-top: 1px solid var(--border);
     background: var(--surface);
-    padding: 0 12px max(6px, env(safe-area-inset-bottom));
+    padding: 6px 12px max(6px, env(safe-area-inset-bottom));
     box-shadow: 0 -4px 25px #00000004;
-  }
-  .mobile-nav-date {
-    display: flex;
-    align-items: center;
-    padding: 5px 8px 2px;
   }
   .mobile-nav-tabs {
     display: grid;
@@ -2718,6 +2727,15 @@ fieldset {
   .chart-card .section-heading > div {
     flex: 1;
     min-width: 150px;
+  }
+  .habit-history > .section-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .habit-history > .section-heading > .history-week {
+    flex: 0 0 auto;
+    min-width: 0;
   }
   .chart-card .muted {
     font-size: 12px;
