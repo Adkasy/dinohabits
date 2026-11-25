@@ -1,6 +1,7 @@
 @import "@fontsource-variable/manrope";
 
 :root {
+  scrollbar-gutter: stable;
   font-family: "Manrope Variable", "Segoe UI", sans-serif;
   color: var(--text);
   background: var(--background);
@@ -145,6 +146,7 @@ a {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+summary.task-disclosure:focus-visible,
 select:focus-visible {
   outline: 3px solid var(--accent-strong);
   outline-offset: 4px;
@@ -1111,8 +1113,11 @@ svg {
   background: transparent;
   border: 0;
   font-size: 10px;
-  color: var(--muted);
+  color: var(--accent-strong);
   width: 110px;
+}
+.task-add-date input:enabled::-webkit-calendar-picker-indicator {
+  cursor: pointer;
 }
 .task-row {
   display: flex;
@@ -1125,6 +1130,7 @@ svg {
 .task-check {
   display: grid;
   place-items: center;
+  padding: 0;
   border: 1.5px solid var(--border);
   width: 17px;
   height: 17px;
@@ -1173,13 +1179,6 @@ svg {
 .upcoming-section {
   border-top: 1px solid var(--border);
   margin-top: 12px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.upcoming-section summary {
-  padding: 15px 0;
-  cursor: pointer;
-  font-weight: 650;
 }
 .overdue-heading {
   display: flex;
@@ -1202,21 +1201,26 @@ svg {
 .overdue-section .task-row:last-child {
   border-bottom: 0;
 }
-.completed-toggle {
+.task-disclosure {
   display: flex;
   align-items: center;
   gap: 7px;
   width: 100%;
-  color: var(--muted);
+  color: var(--accent-strong);
   padding: 15px 0;
-  font-size: 10px;
-  text-align: left;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
 }
-.completed-toggle > svg:last-child {
-  margin-left: auto;
+summary.task-disclosure::-webkit-details-marker {
+  display: none;
+}
+.task-disclosure > svg {
   transition: transform 0.2s;
 }
-.rotate {
+.upcoming-section[open] > .task-disclosure > svg,
+.task-disclosure[aria-expanded="true"] > svg {
   transform: rotate(90deg);
 }
 .task-empty {
@@ -2620,9 +2624,6 @@ fieldset {
   .overdue-heading > span:last-child {
     font-size: 10px;
   }
-  .completed-toggle {
-    font-size: 12px;
-  }
   .empty-state {
     padding: 35px 13px;
   }
@@ -3229,7 +3230,6 @@ fieldset {
   min-width: 19px;
   min-height: 19px;
 }
-.completed-toggle,
 .overdue-heading {
   font-size: 12px;
 }

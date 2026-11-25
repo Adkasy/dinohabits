@@ -1026,23 +1026,22 @@ export function App() {
                       )}
                       {upcomingTasks.length > 0 && (
                         <details className="upcoming-section">
-                          <summary>Upcoming ({upcomingTasks.length})</summary>
+                          <summary className="task-disclosure">
+                            <ChevronRight size={15} aria-hidden="true" />
+                            Upcoming ({upcomingTasks.length})
+                          </summary>
                           {upcomingTasks.map(renderTask)}
                         </details>
                       )}
                       {doneTasks.length > 0 && (
                         <>
                           <button
-                            className="completed-toggle"
+                            className="task-disclosure"
                             onClick={() => setShowCompleted(!showCompleted)}
                             aria-expanded={showCompleted}
                           >
-                            <Check size={15} />
+                            <ChevronRight size={15} aria-hidden="true" />
                             Completed ({doneTasks.length})
-                            <ChevronRight
-                              size={15}
-                              className={showCompleted ? "rotate" : ""}
-                            />
                           </button>
                           {showCompleted && doneTasks.map(renderTask)}
                         </>
