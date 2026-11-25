@@ -12,12 +12,16 @@ export interface Repository {
   mode: "demo" | "local";
   load(): Promise<AppData>;
   saveHabit(habit: Habit): Promise<void>;
+  updateHabit(habit: Habit): Promise<void>;
+  deleteHabit(id: string): Promise<void>;
   saveLog(log: HabitLog): Promise<void>;
   saveTask(task: Task): Promise<void>;
   replace?(data: AppData): Promise<void>;
+  resetDemo?(): Promise<void>;
 }
 function localRepository(demo = false): Repository {
   const storageKey = demo ? "dinohabits:demo:v1" : "dinohabits:local:v1";
+  const demoData = () => createStarterData(today(), true);
   function write(data: AppData) {
     try {
       localStorage.setItem(storageKey, JSON.stringify({ version: 1, data }));
@@ -39,14 +43,19 @@ function localRepository(demo = false): Repository {
         );
       }
     }
-    const data: AppData = demo
-      ? createStarterData(today(), true)
-      : { habits: [], logs: [], tasks: [] };
+    const data: AppData = demo ? demoData() : { habits: [], logs: [], tasks: [] };
     write(data);
     return data;
   };
-  async function upsert<T extends { id: string }>(key: keyof AppData, value: T) {
+  async function upsert<T extends { id: string }>(
+    key: keyof AppData,
+    value: T,
+    requiredHabitId?: string,
+  ) {
     const data = read();
+    if (requiredHabitId && !data.habits.some((habit) => habit.id === requiredHabitId)) {
+      throw new Error("This habit no longer exists.");
+    }
     const rows = data[key] as unknown as T[];
     const i = rows.findIndex((x) => x.id === value.id);
     if (i < 0) rows.push(value);
@@ -57,11 +66,21 @@ function localRepository(demo = false): Repository {
     mode: demo ? "demo" : "local",
     load: async () => read(),
     saveHabit: (h) => upsert("habits", h),
-    saveLog: (l) => upsert("logs", l),
+    updateHabit: (h) => upsert("habits", h, h.id),
+    deleteHabit: async (id) => {
+      const data = read();
+      write({
+        ...data,
+        habits: data.habits.filter((habit) => habit.id !== id),
+        logs: data.logs.filter((log) => log.habit_id !== id),
+      });
+    },
+    saveLog: (l) => upsert("logs", l, l.habit_id),
     saveTask: (t) => upsert("tasks", t),
     replace: async (data) => {
       write(data);
     },
+    resetDemo: demo ? async () => write(demoData()) : undefined,
   };
 }
 export function makeRepository(): Repository {

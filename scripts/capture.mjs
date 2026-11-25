@@ -43,7 +43,7 @@ await page.screenshot({
   fullPage: true,
 });
 await page.getByRole("button", { name: "Open settings" }).click();
-await page.getByRole("button", { name: "Switch to dark theme" }).click();
+await page.getByRole("switch", { name: "Dark mode" }).check();
 await page.keyboard.press("Escape");
 await page.screenshot({
   path: "docs/screenshots/mobile-dark.png",
