@@ -121,6 +121,10 @@ describe("Progress and XP", () => {
 describe("Backup validation", () => {
   it("round-trips local data without changing activity or XP", () => {
     const data = createStarterData("2026-11-25", true);
+    data.habits[0].name = "Belajar hal baru";
+    data.habits[0].unit = "menit";
+    data.habits[0].history[0].name = "Belajar hal baru";
+    data.habits[0].history[0].unit = "menit";
     expect(parseBackup(serializeBackup(data))).toEqual(data);
   });
   it("rejects invalid files, impossible dates, and duplicate daily logs", () => {
@@ -128,7 +132,7 @@ describe("Backup validation", () => {
     expect(() => parseBackup('{"version":1}')).toThrow("DinoHabits");
     const data = createStarterData("2026-11-25", true);
     data.logs.push(data.logs[0]);
-    expect(() => parseBackup(serializeBackup(data))).toThrow("duplikat");
+    expect(() => parseBackup(serializeBackup(data))).toThrow("duplicate");
     data.logs.pop();
     data.habits[0].created_on = "2026-02-31";
     expect(() => parseBackup(serializeBackup(data))).toThrow("habit");
@@ -136,9 +140,9 @@ describe("Backup validation", () => {
   it("rejects numeric corruption and references to missing habits", () => {
     const data = createStarterData("2026-11-25", true);
     data.logs[0].habit_id = "missing";
-    expect(() => parseBackup(serializeBackup(data))).toThrow("aktivitas");
+    expect(() => parseBackup(serializeBackup(data))).toThrow("activity logs");
     data.logs[0].habit_id = data.habits[0].id;
     data.logs[0].value = -1;
-    expect(() => parseBackup(serializeBackup(data))).toThrow("aktivitas");
+    expect(() => parseBackup(serializeBackup(data))).toThrow("activity logs");
   });
 });

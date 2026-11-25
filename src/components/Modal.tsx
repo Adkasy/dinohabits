@@ -36,7 +36,7 @@ export function Modal({
       <div className="modal-inner">
         <div className="section-heading">
           <h2>{title}</h2>
-          <button className="icon-button" aria-label="Tutup dialog" onClick={dismiss}>
+          <button className="icon-button" aria-label="Close dialog" onClick={dismiss}>
             <X size={20} />
           </button>
         </div>

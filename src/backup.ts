@@ -35,12 +35,12 @@ function config(v: unknown): v is HabitConfig {
   );
 }
 export function parseBackup(raw: string): AppData {
-  if (raw.length > 10000000) throw new Error("File terlalu besar. Maksimal 10 MB.");
+  if (raw.length > 10000000) throw new Error("The file exceeds the 10 MB limit.");
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error("File bukan JSON yang valid.");
+    throw new Error("This file is not valid JSON.");
   }
   if (
     !isObject(parsed) ||
@@ -48,11 +48,11 @@ export function parseBackup(raw: string): AppData {
     parsed.version !== 1 ||
     !isObject(parsed.data)
   )
-    throw new Error("Pilih file backup DinoHabits versi 1.");
+    throw new Error("Choose a version 1 DinoHabits backup.");
   const data = parsed.data;
   for (const key of ["habits", "logs", "tasks"])
     if (!Array.isArray(data[key]) || data[key].length > 50000)
-      throw new Error("Struktur backup tidak valid.");
+      throw new Error("The backup structure is invalid.");
   const { habits, logs, tasks } = data as unknown as AppData;
   if (
     !habits.every(
@@ -75,9 +75,10 @@ export function parseBackup(raw: string): AppData {
             ))),
     )
   )
-    throw new Error("Data habit dalam backup tidak valid.");
+    throw new Error("The backup contains invalid habit data.");
   const ids = new Set(habits.map((h) => h.id));
-  if (ids.size !== habits.length) throw new Error("Ada ID habit duplikat.");
+  if (ids.size !== habits.length)
+    throw new Error("The backup contains duplicate habit IDs.");
   if (
     !logs.every(
       (l) =>
@@ -93,12 +94,12 @@ export function parseBackup(raw: string): AppData {
         l.unit.length <= 20,
     )
   )
-    throw new Error("Data aktivitas dalam backup tidak valid.");
+    throw new Error("The backup contains invalid activity logs.");
   if (
     new Set(logs.map((l) => `${l.habit_id}:${l.date}`)).size !== logs.length ||
     new Set(logs.map((l) => l.id)).size !== logs.length
   )
-    throw new Error("Ada catatan aktivitas duplikat.");
+    throw new Error("The backup contains duplicate activity logs.");
   if (
     !tasks.every(
       (t) =>
@@ -112,9 +113,9 @@ export function parseBackup(raw: string): AppData {
           (text(t.deleted_at) && !Number.isNaN(Date.parse(t.deleted_at)))),
     )
   )
-    throw new Error("Data task dalam backup tidak valid.");
+    throw new Error("The backup contains invalid task data.");
   if (new Set(tasks.map((t) => t.id)).size !== tasks.length)
-    throw new Error("Ada ID task duplikat.");
+    throw new Error("The backup contains duplicate task IDs.");
   // Normalize ownership so local backups cannot later assign data to another account.
   return {
     habits: habits.map((h) => ({ ...h, user_id: null })),

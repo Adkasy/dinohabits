@@ -19,7 +19,7 @@ export function Dino({
       <svg
         viewBox="0 0 420 285"
         role="img"
-        aria-label={`${stage === 0 ? "Dino mengintip dari telur" : "Dino hijau yang sedang tumbuh"}, level ${level}`}
+        aria-label={`${stage === 0 ? "Dino peeking out of an egg" : "A growing green dinosaur"}, level ${level}`}
       >
         <defs>
           <linearGradient id={`body-${uid}`} x1="0" y1="0" x2=".8" y2="1">

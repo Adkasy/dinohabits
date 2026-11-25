@@ -12,7 +12,7 @@ const page = await browser.newPage({
   colorScheme: "light",
 });
 await page.goto(`${baseURL}/?demo=1`);
-await page.getByRole("heading", { name: "Belajar hal baru", exact: true }).waitFor();
+await page.getByRole("heading", { name: "Study something new", exact: true }).waitFor();
 await page.emulateMedia({ reducedMotion: "reduce" });
 await page.screenshot({
   path: "docs/screenshots/desktop-light.png",
@@ -42,7 +42,9 @@ await page.screenshot({
   path: "docs/screenshots/mobile-light.png",
   fullPage: true,
 });
-await page.getByRole("button", { name: "Ganti ke tema gelap" }).click();
+await page.getByRole("button", { name: "Open settings" }).click();
+await page.getByRole("button", { name: "Switch to dark theme" }).click();
+await page.keyboard.press("Escape");
 await page.screenshot({
   path: "docs/screenshots/mobile-dark.png",
   fullPage: true,

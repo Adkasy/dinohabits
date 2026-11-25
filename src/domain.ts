@@ -105,7 +105,7 @@ export function dateLabel(
     year: "numeric",
   },
 ): string {
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat("en-GB", {
     ...options,
     timeZone: "UTC",
   }).format(new Date(`${date}T12:00:00Z`));
@@ -153,7 +153,7 @@ export function weeklyCount(habitId: string, logs: HabitLog[], date: string): nu
 export function scheduleLabel(habit: HabitConfig): string {
   if (habit.schedule === "daily") return "Every day";
   if (habit.schedule === "weekly") return `${habit.times_per_week}× / week`;
-  const names = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return [1, 2, 3, 4, 5, 6, 0]
     .filter((d) => habit.days.includes(d))
     .map((d) => names[d])
@@ -260,18 +260,18 @@ export function validHabit(c: HabitConfig): boolean {
 export function createStarterData(date: string, demo = false): AppData {
   const configs: HabitConfig[] = [
     {
-      name: "Belajar hal baru",
+      name: "Study something new",
       icon: "learn",
       color: "lime",
       metric: "duration",
-      unit: "menit",
+      unit: "minutes",
       target: 30,
       schedule: "daily",
       days: [],
       times_per_week: 3,
     },
     {
-      name: "Lari pagi",
+      name: "Morning run",
       icon: "run",
       color: "orange",
       metric: "count",
@@ -282,11 +282,11 @@ export function createStarterData(date: string, demo = false): AppData {
       times_per_week: 3,
     },
     {
-      name: "Baca buku",
+      name: "Read a book",
       icon: "book",
       color: "purple",
       metric: "count",
-      unit: "halaman",
+      unit: "pages",
       target: 10,
       schedule: "daily",
       days: [],
@@ -321,9 +321,9 @@ export function createStarterData(date: string, demo = false): AppData {
     );
   const tasks: Task[] = demo
     ? [
-        "Outline konten minggu ini",
-        "Take content Life at 30",
-        "Shot tambahan buat konten",
+        "Outline this week’s content",
+        "Record a Life at 30 video",
+        "Film extra footage",
       ].map((title, i) => ({
         id: crypto.randomUUID(),
         title,
