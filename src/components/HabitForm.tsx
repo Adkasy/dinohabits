@@ -22,7 +22,8 @@ import {
   configOn,
   HABIT_COLORS,
   HABIT_ICON_IDS,
-  today,
+  habitStart,
+  isCalendarDate,
   validHabit,
   type Habit,
   type HabitConfig,
@@ -81,17 +82,22 @@ const defaultConfig: HabitConfig = {
 };
 export function HabitForm({
   habit,
+  currentDate,
   busy,
   onClose,
   onSave,
 }: {
   habit?: Habit;
+  currentDate: string;
   busy: boolean;
   onClose: () => void;
-  onSave: (config: HabitConfig) => Promise<void>;
+  onSave: (config: HabitConfig, startsOn: string) => Promise<void>;
 }) {
   const [value, setValue] = useState<HabitConfig>(() =>
-    habit ? { ...configOn(habit, today()) } : defaultConfig,
+    habit ? { ...configOn(habit, currentDate) } : defaultConfig,
+  );
+  const [startsOn, setStartsOn] = useState(() =>
+    habit ? habitStart(habit) : currentDate,
   );
   const [error, setError] = useState("");
   function update<K extends keyof HabitConfig>(key: K, next: HabitConfig[K]) {
@@ -99,6 +105,10 @@ export function HabitForm({
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!isCalendarDate(startsOn) || startsOn > currentDate) {
+      setError("Choose a valid start date on or before today.");
+      return;
+    }
     const config = {
       ...value,
       name: value.name.trim(),
@@ -110,10 +120,14 @@ export function HabitForm({
       return;
     }
     try {
-      await onSave(config);
+      await onSave(config, startsOn);
       onClose();
-    } catch {
-      setError("Could not save the habit. Please try again.");
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not save the habit. Please try again.",
+      );
     }
   }
   return (
@@ -132,6 +146,25 @@ export function HabitForm({
               required
             />
           </label>
+          <div className="field">
+            <label htmlFor="habit-start-date">Start date</label>
+            <input
+              id="habit-start-date"
+              type="date"
+              value={startsOn}
+              max={currentDate}
+              required
+              aria-describedby="habit-start-hint"
+              onChange={(e) => {
+                setStartsOn(e.target.value);
+                setError("");
+              }}
+              onInvalid={() => setError("Choose a valid start date on or before today.")}
+            />
+            <span className="field-hint" id="habit-start-hint">
+              Pick an earlier date to log past check-ins.
+            </span>
+          </div>
           <div className="field">
             Choose an icon
             <div className="option-row">

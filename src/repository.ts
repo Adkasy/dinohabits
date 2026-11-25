@@ -1,5 +1,6 @@
 import {
   createStarterData,
+  habitStart,
   today,
   type AppData,
   type Habit,
@@ -12,7 +13,10 @@ export interface Repository {
   mode: "demo" | "local";
   load(): Promise<AppData>;
   saveHabit(habit: Habit): Promise<void>;
-  updateHabit(habit: Habit): Promise<void>;
+  updateHabit(
+    id: string,
+    update: (habit: Habit, logs: HabitLog[]) => Habit,
+  ): Promise<void>;
   deleteHabit(id: string): Promise<void>;
   saveLog(log: HabitLog): Promise<void>;
   saveTask(task: Task): Promise<void>;
@@ -47,15 +51,12 @@ function localRepository(demo = false): Repository {
     write(data);
     return data;
   };
-  async function upsert<T extends { id: string }>(
-    key: keyof AppData,
-    value: T,
-    requiredHabitId?: string,
-  ) {
-    const data = read();
-    if (requiredHabitId && !data.habits.some((habit) => habit.id === requiredHabitId)) {
-      throw new Error("This habit no longer exists.");
-    }
+  function requireHabit(data: AppData, id: string) {
+    const habit = data.habits.find((item) => item.id === id);
+    if (!habit) throw new Error("This habit no longer exists.");
+    return habit;
+  }
+  function upsert<T extends { id: string }>(data: AppData, key: keyof AppData, value: T) {
     const rows = data[key] as unknown as T[];
     const i = rows.findIndex((x) => x.id === value.id);
     if (i < 0) rows.push(value);
@@ -65,8 +66,12 @@ function localRepository(demo = false): Repository {
   return {
     mode: demo ? "demo" : "local",
     load: async () => read(),
-    saveHabit: (h) => upsert("habits", h),
-    updateHabit: (h) => upsert("habits", h, h.id),
+    saveHabit: async (habit) => upsert(read(), "habits", habit),
+    updateHabit: async (id, update) => {
+      const data = read();
+      const habit = requireHabit(data, id);
+      upsert(data, "habits", update(habit, data.logs));
+    },
     deleteHabit: async (id) => {
       const data = read();
       write({
@@ -75,8 +80,15 @@ function localRepository(demo = false): Repository {
         logs: data.logs.filter((log) => log.habit_id !== id),
       });
     },
-    saveLog: (l) => upsert("logs", l, l.habit_id),
-    saveTask: (t) => upsert("tasks", t),
+    saveLog: async (log) => {
+      const data = read();
+      const habit = requireHabit(data, log.habit_id);
+      if (log.date < habitStart(habit)) {
+        throw new Error("Choose a date on or after the habit’s start date.");
+      }
+      upsert(data, "logs", log);
+    },
+    saveTask: async (task) => upsert(read(), "tasks", task),
     replace: async (data) => {
       write(data);
     },

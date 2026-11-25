@@ -47,6 +47,7 @@ import {
   dayOfWeek,
   dayStats,
   EMPTY_DATA,
+  habitStart,
   habitVersion,
   isComplete,
   logFor,
@@ -210,10 +211,20 @@ export function App() {
       /* Theme still works when storage is full. */
     }
   }
-  async function saveHabit(config: HabitConfig) {
+  async function saveHabit(config: HabitConfig, startsOn: string) {
     if (habitForm && habitForm !== "new") {
-      const habit = updatedHabit(habitForm, config, currentDate);
-      await mutate(() => repository.updateHabit(habit));
+      const id = habitForm.id;
+      await mutate(() =>
+        repository.updateHabit(id, (habit, logs) => {
+          if (
+            startsOn !== habitStart(habit) &&
+            logs.some((log) => log.habit_id === id && log.date < startsOn)
+          ) {
+            throw new Error("Start date can’t be after your first check-in.");
+          }
+          return updatedHabit(habit, config, currentDate, startsOn);
+        }),
+      );
       notify("Habit updated.");
       return;
     }
@@ -221,8 +232,9 @@ export function App() {
       ...config,
       id: crypto.randomUUID(),
       created_on: currentDate,
+      starts_on: startsOn,
       archived_on: null,
-      history: [habitVersion(config, currentDate)],
+      history: [habitVersion(config, startsOn)],
       user_id: null,
     };
     await mutate(() => repository.saveHabit(habit));
@@ -263,17 +275,24 @@ export function App() {
       ? periods.map((p) => (p.until ? p : { ...p, until: currentDate }))
       : [...periods, { from: currentDate, until: null }];
     const changed = {
-      ...habit,
       archived_on: habit.archived_on ? null : currentDate,
       inactive_periods,
     };
-    await mutate(() => repository.updateHabit(changed));
+    await mutate(() =>
+      repository.updateHabit(habit.id, (latest) => ({ ...latest, ...changed })),
+    );
     notify(
       habit.archived_on
         ? "Habit restored."
         : "Habit archived. Your history and XP are still available.",
       () => {
-        void mutate(() => repository.updateHabit(habit)).catch(() => {});
+        void mutate(() =>
+          repository.updateHabit(habit.id, (latest) => ({
+            ...latest,
+            archived_on: habit.archived_on,
+            inactive_periods: habit.inactive_periods,
+          })),
+        ).catch(() => {});
         setToast(null);
       },
     );
@@ -653,6 +672,14 @@ export function App() {
                       : "A LITTLE FRIEND FOR THE JOURNEY"}
               </p>
               <h1>{titles[page]}</h1>
+              {page === "today" && (
+                <p className="mobile-header-date">
+                  {selectedDate !== currentDate && <span>Today · </span>}
+                  <time className="today-date" dateTime={currentDate}>
+                    {fullDate}
+                  </time>
+                </p>
+              )}
               <p className="page-subtitle">
                 {page === "today"
                   ? "Make time for your habits and plan what matters today."
@@ -1136,11 +1163,6 @@ export function App() {
         </main>
       </div>
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        <div className="mobile-nav-date">
-          <time className="today-date" dateTime={currentDate}>
-            {fullDate}
-          </time>
-        </div>
         <div className="mobile-nav-tabs">
           {NAV.map(({ id, label, icon: Icon }) => (
             <button
@@ -1180,6 +1202,7 @@ export function App() {
       {habitForm && (
         <HabitForm
           habit={habitForm === "new" ? undefined : habitForm}
+          currentDate={currentDate}
           busy={busy}
           onSave={saveHabit}
           onClose={() => setHabitForm(null)}

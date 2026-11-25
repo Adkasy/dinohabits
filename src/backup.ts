@@ -1,6 +1,7 @@
 import {
   HABIT_COLORS,
   HABIT_ICON_IDS,
+  isCalendarDate as date,
   validHabit,
   type AppData,
   type Color,
@@ -12,11 +13,6 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown, max = 200): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= max;
-const date = (v: unknown): v is string =>
-  typeof v === "string" &&
-  /^\d{4}-\d{2}-\d{2}$/.test(v) &&
-  !Number.isNaN(Date.parse(v)) &&
-  new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v;
 const finite = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100000;
 function config(v: unknown): v is HabitConfig {
@@ -61,6 +57,7 @@ export function parseBackup(raw: string): AppData {
         text(h.id, 80) &&
         config(h) &&
         date(h.created_on) &&
+        (h.starts_on === undefined || date(h.starts_on)) &&
         (h.archived_on === null || date(h.archived_on)) &&
         Array.isArray(h.history) &&
         h.history.length <= 10000 &&

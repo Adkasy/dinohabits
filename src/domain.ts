@@ -45,6 +45,7 @@ export interface HabitVersion extends HabitConfig {
 export interface Habit extends HabitConfig {
   id: string;
   created_on: string;
+  starts_on?: string;
   archived_on: string | null;
   history: HabitVersion[];
   user_id: string | null;
@@ -76,6 +77,15 @@ export interface AppData {
 export const TIMEZONE = "Asia/Jakarta";
 export const XP_PER_COMPLETION = 20;
 export const EMPTY_DATA: AppData = { habits: [], logs: [], tasks: [] };
+
+export function isCalendarDate(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value)) &&
+    new Date(`${value}T12:00:00Z`).toISOString().slice(0, 10) === value
+  );
+}
 
 export function today(now = new Date()): string {
   const p = new Intl.DateTimeFormat("en-CA", {
@@ -119,9 +129,12 @@ export function configOn(habit: Habit, date: string): HabitConfig {
     .sort((a, b) => b.from.localeCompare(a.from));
   return versions[0] ?? habit;
 }
+export function habitStart(habit: Habit): string {
+  return habit.starts_on ?? habit.created_on;
+}
 export function activeOn(habit: Habit, date: string): boolean {
   return (
-    habit.created_on <= date &&
+    habitStart(habit) <= date &&
     (!habit.archived_on || habit.archived_on > date) &&
     !(habit.inactive_periods ?? []).some(
       (p) => p.from <= date && (!p.until || p.until > date),
@@ -229,19 +242,45 @@ export function habitVersion(config: HabitConfig, from: string): HabitVersion {
     from,
   };
 }
-export function updatedHabit(habit: Habit, config: HabitConfig, date: string): Habit {
+export function updatedHabit(
+  habit: Habit,
+  config: HabitConfig,
+  date: string,
+  startsOn = habitStart(habit),
+): Habit {
   // Schedule edits start next Monday; past weeks keep their original schedule.
   const nextWeek = shiftDate(weekStart(date), 7);
   const existing = configOn(habit, date);
+  const configChanged =
+    JSON.stringify(habitVersion(existing, date)) !==
+    JSON.stringify(habitVersion(config, date));
   const immediate = {
     ...config,
     schedule: existing.schedule,
     days: existing.days,
     times_per_week: existing.times_per_week,
   };
-  const history = habit.history.filter((v) => v.from !== date && v.from !== nextWeek);
-  history.push(habitVersion(immediate, date), habitVersion(config, nextWeek));
-  return { ...habit, ...config, history };
+  const history = configChanged
+    ? habit.history.filter((v) => v.from !== date && v.from !== nextWeek)
+    : [...habit.history];
+  if (startsOn < habitStart(habit)) {
+    const firstVersion = habit.history.reduce<HabitVersion | undefined>(
+      (first, version) => (!first || version.from < first.from ? version : first),
+      undefined,
+    );
+    if (!firstVersion || startsOn < firstVersion.from) {
+      history.push(habitVersion(firstVersion ?? habit, startsOn));
+    }
+  }
+  if (configChanged) {
+    history.push(habitVersion(immediate, date), habitVersion(config, nextWeek));
+  }
+  return {
+    ...habit,
+    ...(configChanged ? config : {}),
+    ...(startsOn !== habitStart(habit) ? { starts_on: startsOn } : {}),
+    history,
+  };
 }
 export function validHabit(c: HabitConfig): boolean {
   return (

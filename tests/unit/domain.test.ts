@@ -3,6 +3,7 @@ import {
   activeOn,
   configOn,
   createStarterData,
+  habitStart,
   habitVersion,
   isComplete,
   petProgress,
@@ -50,6 +51,33 @@ describe("Calendar and scheduling", () => {
     expect(configOn(updated, "2026-11-25").target).toBe(15);
     expect(configOn(updated, "2026-11-29").schedule).toBe("daily");
     expect(configOn(updated, "2026-11-30").schedule).toBe("weekly");
+  });
+  it("uses the first habit configuration before registration and keeps scheduled edits", () => {
+    const habit = createStarterData("2026-11-23").habits[0];
+    const scheduled = updatedHabit(
+      habit,
+      { ...habit, schedule: "weekly", times_per_week: 2, target: 15 },
+      "2026-11-25",
+    );
+    const backdated = updatedHabit(
+      scheduled,
+      configOn(scheduled, "2026-11-25"),
+      "2026-11-25",
+      "2026-11-20",
+    );
+    expect(backdated.created_on).toBe("2026-11-23");
+    expect(habitStart(backdated)).toBe("2026-11-20");
+    expect(scheduledOn(backdated, "2026-11-19")).toBe(false);
+    expect(scheduledOn(backdated, "2026-11-20")).toBe(true);
+    expect(configOn(backdated, "2026-11-20")).toMatchObject({
+      target: 30,
+      schedule: "daily",
+    });
+    expect(configOn(backdated, "2026-11-25")).toMatchObject({
+      target: 15,
+      schedule: "daily",
+    });
+    expect(configOn(backdated, "2026-11-30").schedule).toBe("weekly");
   });
 });
 
@@ -119,6 +147,15 @@ describe("Progress and XP", () => {
 });
 
 describe("Backup validation", () => {
+  it("reads older backups and preserves a separate start date in new backups", () => {
+    const data = createStarterData("2026-11-25");
+    const legacy = parseBackup(serializeBackup(data)).habits[0];
+    expect(habitStart(legacy)).toBe(legacy.created_on);
+    data.habits[0].starts_on = "2026-11-18";
+    expect(habitStart(parseBackup(serializeBackup(data)).habits[0])).toBe("2026-11-18");
+    data.habits[0].starts_on = "2026-02-31";
+    expect(() => parseBackup(serializeBackup(data))).toThrow("habit");
+  });
   it("round-trips local data without changing activity or XP", () => {
     const data = createStarterData("2026-11-25", true);
     data.habits[0].name = "Belajar hal baru";

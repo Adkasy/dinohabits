@@ -4,6 +4,7 @@ import {
   configOn,
   dateLabel,
   dateRange,
+  habitStart,
   isComplete,
   scheduledOn,
   shiftDate,
@@ -46,15 +47,16 @@ function StatusMark({ status }: { status: Status }) {
 export function HabitHistory({ data, today }: { data: AppData; today: string }) {
   const [selectedWeek, setSelectedWeek] = useState<string | null>(null);
   const currentWeek = weekStart(today);
-  const firstDate = data.habits.reduce(
-    (earliest, habit) => (habit.created_on < earliest ? habit.created_on : earliest),
-    currentWeek,
-  );
+  const firstDate = data.habits.reduce((earliest, habit) => {
+    const date = habitStart(habit);
+    return date < earliest ? date : earliest;
+  }, currentWeek);
   const firstWeek = weekStart(firstDate);
   const requestedWeek = selectedWeek ?? currentWeek;
   const start = requestedWeek < firstWeek ? firstWeek : requestedWeek;
   const dates = dateRange(start, 7);
   const end = dates[6];
+  const crossesYear = start.slice(0, 4) !== end.slice(0, 4);
   const logs = new Map<string, Map<string, HabitLog>>();
   for (const log of data.logs) {
     if (log.date < start || log.date > end || log.date > today) continue;
@@ -82,9 +84,13 @@ export function HabitHistory({ data, today }: { data: AppData; today: string }) 
           >
             <ChevronLeft size={18} />
           </button>
-          <span aria-live="polite">
-            {dateLabel(start, { day: "numeric", month: "short" })} –{" "}
-            {dateLabel(end, { day: "numeric", month: "short", year: "numeric" })}
+          <span className="history-week-label" aria-live="polite">
+            {dateLabel(start, {
+              day: "numeric",
+              month: "short",
+              year: crossesYear ? "numeric" : undefined,
+            })}{" "}
+            – {dateLabel(end, { day: "numeric", month: "short", year: "numeric" })}
           </span>
           <button
             className="icon-button"
