@@ -1728,9 +1728,9 @@ th {
 .accessory-art {
   width: 43px;
   height: 43px;
+  flex-shrink: 0;
   background: var(--orange-bg);
   color: var(--orange-text);
-  font-size: 30px;
   display: grid;
   place-items: center;
   border-radius: 12px;
@@ -1752,10 +1752,6 @@ th {
 }
 .accessory-item.unlocked > svg {
   color: var(--chart-primary);
-}
-.cap-art {
-  font-size: 40px;
-  line-height: 1;
 }
 .demo-banner {
   display: grid;
