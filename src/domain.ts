@@ -320,18 +320,16 @@ export function createStarterData(date: string, demo = false): AppData {
       }),
     );
   const tasks: Task[] = demo
-    ? [
-        "Outline this week’s content",
-        "Record a Life at 30 video",
-        "Film extra footage",
-      ].map((title, i) => ({
-        id: crypto.randomUUID(),
-        title,
-        date: i === 2 ? shiftDate(date, -1) : date,
-        completed_at: null,
-        deleted_at: null,
-        user_id: null,
-      }))
+    ? ["Outline this week’s content", "Reply to emails", "Film extra footage"].map(
+        (title, i) => ({
+          id: crypto.randomUUID(),
+          title,
+          date: i === 2 ? shiftDate(date, -1) : date,
+          completed_at: null,
+          deleted_at: null,
+          user_id: null,
+        }),
+      )
     : [];
   return { habits, logs, tasks };
 }
