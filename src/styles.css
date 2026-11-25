@@ -1769,7 +1769,8 @@ th {
   line-height: 1;
 }
 .demo-banner {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   background: var(--accent-tint);
@@ -1781,14 +1782,13 @@ th {
   margin-bottom: 24px;
   line-height: 1.7;
 }
-.demo-banner > a {
+.demo-banner-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  font-size: 10px;
+  gap: 12px;
+}
+.demo-banner-actions .text-button {
   white-space: nowrap;
-  font-weight: 750;
 }
 .error-banner {
   display: flex;
@@ -2073,13 +2073,6 @@ fieldset {
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   padding: 20px 0;
-}
-.demo-setting:has(+ .demo-setting) {
-  border-bottom: 0;
-  margin-bottom: 0;
-}
-.demo-setting + .demo-setting {
-  margin-top: 0;
 }
 .rules-note h3 {
   display: flex;
@@ -2807,9 +2800,6 @@ fieldset {
     padding: 10px 12px;
     gap: 7px;
   }
-  .demo-banner > a {
-    font-size: 9px;
-  }
 }
 @media (max-width: 580px) {
   .dashboard-top {
@@ -2998,15 +2988,11 @@ fieldset {
     font-size: 11px;
   }
   .demo-banner {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .demo-banner-actions {
+    grid-column: 2;
     flex-wrap: wrap;
-  }
-  .demo-banner > a {
-    margin-left: 24px;
-    font-size: 10px;
-  }
-  .demo-banner > span {
-    flex: 1;
-    min-width: 200px;
   }
   .page-heading h1 {
     max-width: 350px;

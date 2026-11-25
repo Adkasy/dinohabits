@@ -86,6 +86,13 @@ const NAV = [
   { id: "dino", label: "My Dino", icon: Egg },
 ] as const;
 
+function canOpenDatePicker(input: HTMLInputElement): boolean {
+  // On iOS, the native date picker opens when the input receives focus.
+  return (
+    typeof input.showPicker === "function" && !CSS.supports("-webkit-touch-callout: none")
+  );
+}
+
 export function App() {
   const [repository] = useState(makeRepository);
   const [data, setData] = useState<AppData>(EMPTY_DATA);
@@ -288,7 +295,6 @@ export function App() {
         setTaskTitle("");
         setTaskDate(currentDate);
         setSelectedDate(currentDate);
-        setSettings(false);
         notify("Demo reset to sample data.");
       }
       setConfirmation(null);
@@ -615,13 +621,24 @@ export function App() {
       </aside>
       <div className="main-shell">
         <main id="main" className="main-content">
-          {repository.mode === "demo" && (
+          {repository.resetDemo && (
             <div className="demo-banner">
-              <Sparkles size={16} />
+              <Sparkles size={16} aria-hidden="true" />
               <span>Demo mode · Sample data is stored separately on this device.</span>
-              <a href="/">
-                My workspace <ArrowUpRight size={15} />
-              </a>
+              <div className="demo-banner-actions">
+                <button
+                  className="button secondary small"
+                  aria-haspopup="dialog"
+                  disabled={busy}
+                  onClick={() => openConfirmation({ kind: "reset-demo" })}
+                >
+                  <RotateCcw size={15} aria-hidden="true" />
+                  Reset demo
+                </button>
+                <a className="text-button" href="/">
+                  My workspace <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+              </div>
             </div>
           )}
           <div className="page-heading">
@@ -720,7 +737,6 @@ export function App() {
                       <div className="section-heading">
                         <span className="eyebrow">THIS WEEK</span>
                         <div className="habit-header-actions">
-                          <BarChart3 size={20} className="muted" aria-hidden="true" />
                           <IconButton
                             className="icon-button info-button"
                             tooltip="How weekly goals are calculated"
@@ -938,17 +954,36 @@ export function App() {
                         </IconButton>
                         <label
                           className="task-add-date"
+                          onMouseDown={(event) => {
+                            const input = taskDateInput.current;
+                            if (
+                              event.button === 0 &&
+                              input &&
+                              !input.disabled &&
+                              canOpenDatePicker(input)
+                            ) {
+                              event.preventDefault();
+                            }
+                          }}
                           onClick={(event) => {
                             const input = taskDateInput.current;
                             if (!input || input.disabled) return;
-                            if (document.activeElement !== input) input.focus();
-                            if (!input.showPicker) return;
-                            try {
-                              input.showPicker();
-                              event.preventDefault();
-                            } catch {
-                              // Keep the native control as a fallback.
+                            if (canOpenDatePicker(input)) {
+                              try {
+                                if (
+                                  event.detail > 0 &&
+                                  document.activeElement === input
+                                ) {
+                                  input.blur();
+                                }
+                                input.showPicker();
+                                event.preventDefault();
+                                return;
+                              } catch {
+                                // Fall back to the browser's default date control.
+                              }
                             }
+                            if (document.activeElement !== input) input.focus();
                           }}
                         >
                           Due date
@@ -1352,23 +1387,6 @@ export function App() {
                 <ExternalLink size={19} />
               </a>
             </div>
-            {repository.resetDemo && (
-              <div className="setting-row demo-setting">
-                <div>
-                  <h3>Demo data</h3>
-                  <p className="muted">Start over with the sample habits and tasks.</p>
-                </div>
-                <button
-                  className="button secondary small"
-                  aria-haspopup="dialog"
-                  disabled={busy}
-                  onClick={() => openConfirmation({ kind: "reset-demo" })}
-                >
-                  <RotateCcw size={16} />
-                  Reset demo
-                </button>
-              </div>
-            )}
             <div className="rules-note">
               <h3>
                 <CircleHelp size={17} />
