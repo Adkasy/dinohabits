@@ -656,7 +656,7 @@ svg {
 .weekly-summary > .section-heading {
   width: 100%;
 }
-.weekly-info-button {
+.info-button {
   color: var(--accent-strong);
   background: var(--accent-tint);
 }
@@ -735,6 +735,11 @@ svg {
 .count-pill.neutral {
   background: var(--surface-alt);
   color: var(--muted);
+}
+.habit-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .date-picker-button {
   position: relative;
@@ -1444,10 +1449,6 @@ svg {
   background: #602e33;
   color: #ffc3bb;
 }
-:root[data-theme="dark"] .history-pending {
-  background: #234662;
-  color: #bce7ff;
-}
 .history-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1514,7 +1515,7 @@ td {
 th {
   color: var(--muted);
 }
-.weekly-details {
+.guide-content {
   display: grid;
   gap: 14px;
   font-size: 14px;
@@ -1532,18 +1533,18 @@ th {
 .weekly-detail-table tfoot {
   font-weight: 800;
 }
-.weekly-example {
+.guide-example {
   padding: 12px;
   border-radius: 8px;
   background: var(--surface-alt);
 }
-.weekly-example > p + p {
+.guide-example > p + p {
   margin-top: 1.6em;
 }
 .weekly-example-calculation {
   margin-top: 8px;
 }
-.example-habit {
+.guide-highlight {
   color: var(--accent-strong);
 }
 .companion-card {
