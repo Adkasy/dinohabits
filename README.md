@@ -4,7 +4,7 @@
 
 A responsive habit tracker and daily to-do list with a growing dinosaur companion. Designed to make consistency feel encouraging: habit completions earn XP, your dinosaur grows, and missed days never take away previous progress.
 
-The interface mixes familiar English navigation with casual Indonesian copy. Light and dark themes cover the entire experience, including charts and the original SVG dinosaur.
+The interface uses English and follows Jakarta time for daily and weekly tracking. Light and dark themes cover the entire experience, including charts and the original SVG dinosaur.
 
 ![DinoHabits desktop dashboard](docs/screenshots/desktop-light.png)
 

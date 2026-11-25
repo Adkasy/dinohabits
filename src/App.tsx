@@ -28,6 +28,7 @@ import {
   RotateCcw,
   Settings2,
   Sparkles,
+  Sprout,
   Sun,
   Trash2,
   Upload,
@@ -121,9 +122,7 @@ export function App() {
       setLoaded(true);
     } catch (e) {
       if (request === requestRef.current) {
-        setError(
-          e instanceof Error ? e.message : "Penyimpanan browser belum bisa dibuka.",
-        );
+        setError(e instanceof Error ? e.message : "Could not open browser storage.");
         setLoaded(true);
       }
     }
@@ -167,7 +166,7 @@ export function App() {
   }, [celebrate]);
 
   async function mutate(action: () => Promise<void>) {
-    if (busyRef.current) throw new Error("Tunggu perubahan sebelumnya tersimpan.");
+    if (busyRef.current) throw new Error("Wait for the previous change to save.");
     busyRef.current = true;
     setBusy(true);
     requestRef.current++;
@@ -177,8 +176,8 @@ export function App() {
       setData(next);
       setError("");
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Perubahan belum tersimpan.";
-      setToast({ text: `${message} Coba lagi, ya.` });
+      const message = e instanceof Error ? e.message : "Your changes could not be saved.";
+      setToast({ text: `${message} Please try again.` });
       throw e;
     } finally {
       busyRef.current = false;
@@ -211,15 +210,11 @@ export function App() {
             user_id: null,
           };
     await mutate(() => repository.saveHabit(habit));
-    notify(
-      habitForm === "new"
-        ? "Habit baru siap dimulai. Small steps!"
-        : "Habit berhasil diperbarui.",
-    );
+    notify(habitForm === "new" ? "Habit created." : "Habit updated.");
   }
   async function record(habit: Habit, value: number) {
     if (!Number.isFinite(value) || value < 0 || value > 100000)
-      throw new Error("Isi angka antara 0 dan 100.000.");
+      throw new Error("Enter a number between 0 and 100,000.");
     const existing = logFor(data.logs, habit.id, selectedDate),
       config = configOn(habit, selectedDate);
     const log: HabitLog = {
@@ -236,8 +231,8 @@ export function App() {
     await mutate(() => repository.saveLog(log));
     if (earned) {
       setCelebrate(true);
-      notify("+20 XP! Satu langkah kecil buat lo dan Dino.");
-    } else notify("Catatan habit tersimpan.");
+      notify("+20 XP for reaching your target.");
+    } else notify("Progress saved.");
   }
   async function archiveHabit(habit: Habit) {
     const periods = habit.inactive_periods ?? [];
@@ -252,8 +247,8 @@ export function App() {
     await mutate(() => repository.saveHabit(changed));
     notify(
       habit.archived_on
-        ? "Habit aktif lagi."
-        : "Habit diarsipkan. Riwayat dan XP tetap ada.",
+        ? "Habit restored."
+        : "Habit archived. Your history and XP are still available.",
       () => {
         void mutate(() => repository.saveHabit(habit)).catch(() => {});
         setToast(null);
@@ -275,7 +270,7 @@ export function App() {
     try {
       await mutate(() => repository.saveTask(task));
       setTaskTitle("");
-      notify("Task ditambahkan.");
+      notify("Task added.");
     } catch {
       /* Keep the draft. */
     }
@@ -292,7 +287,7 @@ export function App() {
     await mutate(() =>
       repository.saveTask({ ...task, deleted_at: new Date().toISOString() }),
     );
-    notify("Task dihapus.", () => {
+    notify("Task deleted.", () => {
       void mutate(() => repository.saveTask(task)).catch(() => {});
       setToast(null);
     });
@@ -306,16 +301,16 @@ export function App() {
     a.download = `dinohabits-${repository.mode}-${currentDate}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify("Backup berhasil diekspor. Simpan di tempat yang aman.");
+    notify("Backup exported. Keep it somewhere safe.");
   }
   async function readImport(file: File | undefined) {
     if (!file) return;
     try {
-      if (file.size > 10000000) throw new Error("File terlalu besar. Maksimal 10 MB.");
+      if (file.size > 10000000) throw new Error("The file exceeds the 10 MB limit.");
       setImporting(parseBackup(await file.text()));
       setSettings(false);
     } catch (e) {
-      notify(e instanceof Error ? e.message : "File backup belum bisa dibaca.");
+      notify(e instanceof Error ? e.message : "Could not read the backup file.");
     }
   }
   async function startExamples() {
@@ -325,7 +320,7 @@ export function App() {
         for (const h of starters.habits)
           await repository.saveHabit({ ...h, id: crypto.randomUUID() });
       });
-      notify("Tiga habit awal sudah siap. Targetnya bisa lo edit.");
+      notify("Three example habits added. You can edit their targets.");
     } catch {
       /* Show mutation error. */
     }
@@ -341,15 +336,6 @@ export function App() {
     month: "long",
     year: "numeric",
   });
-  const themeButton = (
-    <button
-      className="icon-button theme-toggle"
-      aria-label={theme === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"}
-      onClick={toggleTheme}
-    >
-      {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
-    </button>
-  );
   const dates = dateRange(weekStart(selectedDate), 7);
   const habitsToday = data.habits.filter((h) => scheduledOn(h, selectedDate));
   const daily = dayStats(data, selectedDate);
@@ -408,8 +394,8 @@ export function App() {
                 ))}
               </div>
               <span>
-                {count}/{c.times_per_week} sesi minggu ini
-                {count >= c.times_per_week ? " · Target tercapai!" : ""}
+                {count}/{c.times_per_week} sessions this week
+                {count >= c.times_per_week ? " · Goal reached!" : ""}
               </span>
             </div>
           )}
@@ -428,7 +414,7 @@ export function App() {
             )}
             <button
               className="icon-button"
-              aria-label={`${habit.archived_on ? "Aktifkan" : "Arsipkan"} ${habit.name}`}
+              aria-label={`${habit.archived_on ? "Restore" : "Archive"} ${habit.name}`}
               disabled={busy}
               onClick={() => void archiveHabit(habit).catch(() => {})}
             >
@@ -436,32 +422,24 @@ export function App() {
             </button>
           </div>
         ) : (
-          <div className="habit-completion">
-            {metric !== "check" && (
-              <span className="record-value">
-                {log?.value ?? 0}
-                <span>/{target}</span>
-              </span>
+          <button
+            className={`complete-button ${done ? "checked" : ""}`}
+            disabled={busy}
+            aria-label={`${done ? "Edit progress for" : "Log"} ${c.name}`}
+            aria-pressed={done}
+            onClick={() => {
+              if (metric === "check") void record(habit, done ? 0 : 1).catch(() => {});
+              else setRecording(habit);
+            }}
+          >
+            {done ? (
+              <Check size={20} strokeWidth={2.5} />
+            ) : metric === "check" ? (
+              <span className="empty-check" />
+            ) : (
+              <Plus size={20} />
             )}
-            <button
-              className={`complete-button ${done ? "checked" : ""}`}
-              disabled={busy}
-              aria-label={`${done ? "Ubah catatan" : "Catat"} ${c.name}`}
-              aria-pressed={done}
-              onClick={() => {
-                if (metric === "check") void record(habit, done ? 0 : 1).catch(() => {});
-                else setRecording(habit);
-              }}
-            >
-              {done ? (
-                <Check size={20} strokeWidth={2.5} />
-              ) : metric === "check" ? (
-                <span className="empty-check" />
-              ) : (
-                <Plus size={20} />
-              )}
-            </button>
-          </div>
+          </button>
         )}
       </article>
     );
@@ -473,7 +451,7 @@ export function App() {
           className={`task-check ${task.completed_at ? "checked" : ""}`}
           disabled={busy}
           onClick={() => void toggleTask(task).catch(() => {})}
-          aria-label={`${task.completed_at ? "Batalkan selesai" : "Selesaikan"} ${task.title}`}
+          aria-label={`${task.completed_at ? "Reopen" : "Complete"} ${task.title}`}
           aria-pressed={!!task.completed_at}
         >
           {task.completed_at ? <Check size={14} /> : null}
@@ -493,7 +471,7 @@ export function App() {
         )}
         <button
           className="icon-button task-delete"
-          aria-label={`Hapus ${task.title}`}
+          aria-label={`Delete ${task.title}`}
           disabled={busy}
           onClick={() => void deleteTask(task).catch(() => {})}
         >
@@ -506,7 +484,7 @@ export function App() {
   return (
     <div className="app-shell">
       <a href="#main" className="skip-link">
-        Lewati ke konten
+        Skip to content
       </a>
       <aside className="sidebar">
         <a
@@ -521,7 +499,7 @@ export function App() {
           </span>
         </a>
         <div className="sidebar-caption">YOUR LITTLE EVERYDAY</div>
-        <nav aria-label="Navigasi utama">
+        <nav aria-label="Main navigation">
           {NAV.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -536,18 +514,16 @@ export function App() {
           ))}
         </nav>
         <div className="sidebar-note">
-          <div className="tiny-spark">
-            <Sparkles size={21} />
-          </div>
+          <Sprout className="sidebar-note-icon" size={21} aria-hidden="true" />
           <p>
             Small steps.
             <br />
             Big growth.
           </p>
           <span>
-            Lo nggak harus sempurna.
+            Progress takes practice.
             <br />
-            Cukup mulai lagi.
+            You can always start again.
           </span>
         </div>
         <div className="sidebar-footer">
@@ -561,10 +537,9 @@ export function App() {
             <span>
               {repository.mode === "demo" ? "Demo workspace" : "Saved on this device"}
             </span>
-            {themeButton}
             <button
               className="icon-button"
-              aria-label="Buka settings"
+              aria-label="Open settings"
               onClick={() => setSettings(true)}
             >
               <Settings2 size={18} />
@@ -577,7 +552,7 @@ export function App() {
           {repository.mode === "demo" && (
             <div className="demo-banner">
               <Sparkles size={16} />
-              <span>Demo mode · data contoh, tersimpan terpisah di perangkat ini.</span>
+              <span>Demo mode · Sample data is stored separately on this device.</span>
               <a href="/">
                 My workspace <ArrowUpRight size={15} />
               </a>
@@ -597,12 +572,12 @@ export function App() {
               <h1>{titles[page]}</h1>
               <p className="page-subtitle">
                 {page === "today"
-                  ? "Sedikit belajar, sedikit gerak, sedikit lebih dekat ke versi lo berikutnya."
+                  ? "Make time for your habits and plan what matters today."
                   : page === "habits"
-                    ? "Atur kebiasaan yang cocok sama hidup lo. Mulai kecil juga boleh."
+                    ? "Set targets and schedules that fit your routine."
                     : page === "insights"
-                      ? "Lihat polanya, rayakan usahanya. Hari kosong juga bagian dari perjalanan."
-                      : "Setiap habit yang tercapai bikin Dino tumbuh bareng lo."}
+                      ? "See your progress over time and revisit past check-ins."
+                      : "Reach habit targets to help Dino grow."}
               </p>
             </div>
             {page === "today" || page === "habits" ? (
@@ -619,16 +594,16 @@ export function App() {
           {error && (
             <div className="error-banner" role="alert">
               <AlertCircle size={20} />
-              <span>{error} Pastikan penyimpanan browser diizinkan.</span>
+              <span>{error} Check that this site can use browser storage.</span>
               <button className="button small" onClick={() => void reload()}>
-                Coba lagi
+                Try again
               </button>
             </div>
           )}
           {!loaded ? (
             <div className="loading-state">
               <LoaderCircle className="spin" size={25} />
-              <p>Menyiapkan ruang kecil lo…</p>
+              <p>Loading your workspace…</p>
             </div>
           ) : error && !data.habits.length ? null : (
             <>
@@ -644,8 +619,8 @@ export function App() {
                         <h2>{xp === 0 ? "A little beginning." : "Growing together."}</h2>
                         <p>
                           {xp === 0
-                            ? "Satu habit selesai, satu langkah kecil. Yuk, bantu Dino mulai petualangannya."
-                            : "Usaha kecil lo nggak hilang. Dino tumbuh dari setiap habit yang lo jalani."}
+                            ? "Complete habits to earn XP and help Dino hatch."
+                            : "Dino grows as you reach your habit targets."}
                         </p>
                         <button className="pet-link" onClick={() => setPage("dino")}>
                           Say hi to Dino <ArrowUpRight size={16} />
@@ -680,7 +655,7 @@ export function App() {
                         <span className="eyebrow">THIS WEEK</span>
                         <button
                           className="icon-button weekly-info-button"
-                          aria-label="Cara hitung target mingguan"
+                          aria-label="How weekly goals are calculated"
                           aria-haspopup="dialog"
                           onClick={() => setShowWeeklyInfo(true)}
                         >
@@ -706,11 +681,11 @@ export function App() {
                       <p>
                         {weekly.planned ? (
                           <>
-                            <strong>{weekly.completed}</strong> dari {weekly.planned}{" "}
-                            target habit
+                            <strong>{weekly.completed}</strong> of {weekly.planned} habit
+                            targets
                           </>
                         ) : (
-                          "Belum ada target minggu ini"
+                          "No goals this week"
                         )}
                       </p>
                       <button className="text-button" onClick={() => setPage("insights")}>
@@ -730,7 +705,7 @@ export function App() {
                           </h2>
                           <p className="muted">
                             {selectedDate === currentDate
-                              ? "Langkah kecil buat hari ini."
+                              ? "Habits scheduled for today."
                               : dateLabel(selectedDate, {
                                   weekday: "long",
                                   day: "numeric",
@@ -738,10 +713,10 @@ export function App() {
                                 })}
                           </p>
                         </div>
-                        <label className="date-picker-button" title="Pilih tanggal">
+                        <label className="date-picker-button" title="Choose a date">
                           <CalendarDays size={18} />
                           <input
-                            aria-label="Pilih tanggal habit"
+                            aria-label="Choose a habit date"
                             type="date"
                             value={selectedDate}
                             max={currentDate}
@@ -755,7 +730,7 @@ export function App() {
                       <div className="week-picker">
                         <button
                           className="icon-button"
-                          aria-label="Minggu sebelumnya"
+                          aria-label="Previous week"
                           onClick={() => setSelectedDate(shiftDate(selectedDate, -7))}
                         >
                           <ChevronLeft size={17} />
@@ -775,7 +750,7 @@ export function App() {
                           >
                             <span>
                               {
-                                ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][
+                                ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][
                                   dayOfWeek(d)
                                 ]
                               }
@@ -791,7 +766,7 @@ export function App() {
                         <button
                           className="icon-button"
                           disabled={shiftDate(weekStart(selectedDate), 7) > currentDate}
-                          aria-label="Minggu berikutnya"
+                          aria-label="Next week"
                           onClick={() =>
                             setSelectedDate((d) => {
                               const next = shiftDate(d, 7);
@@ -807,7 +782,7 @@ export function App() {
                           className="text-button back-today"
                           onClick={() => setSelectedDate(currentDate)}
                         >
-                          Kembali ke hari ini
+                          Back to today
                         </button>
                       )}
                       <div className="habit-list">
@@ -825,8 +800,8 @@ export function App() {
                           </h3>
                           <p>
                             {data.habits.length
-                              ? "Nggak ada habit terjadwal di tanggal ini."
-                              : "Bikin habit sendiri, atau mulai dari belajar, lari, dan baca buku."}
+                              ? "No habits are scheduled for this date."
+                              : "Create a habit or get started with study, running, and reading."}
                           </p>
                           {!data.habits.length && (
                             <button
@@ -834,16 +809,14 @@ export function App() {
                               disabled={busy}
                               onClick={() => void startExamples()}
                             >
-                              Mulai dari 3 contoh habit
+                              Add 3 example habits
                             </button>
                           )}
                         </div>
                       )}
                       <div className="card-footer-note">
                         <Zap size={14} />
-                        <span>
-                          +20 XP per target tercapai · satu kali per habit per hari
-                        </span>
+                        <span>+20 XP per completed target, once per habit per day</span>
                       </div>
                     </section>
                     <section className="card tasks-card">
@@ -855,31 +828,33 @@ export function App() {
                               {tasksToday.length}
                             </span>
                           </h2>
-                          <p className="muted">Biar pikiran lo punya ruang.</p>
+                          <p className="muted">
+                            Keep track of what you want to get done.
+                          </p>
                         </div>
                         <CircleCheck size={21} className="muted" />
                       </div>
                       <form className="task-add" onSubmit={(e) => void addTask(e)}>
                         <input
-                          aria-label="Task baru"
+                          aria-label="New task"
                           value={taskTitle}
                           onChange={(e) => setTaskTitle(e.target.value)}
-                          placeholder="Apa yang mau diberesin?"
+                          placeholder="What do you need to do?"
                           maxLength={200}
                           required
                           disabled={busy}
                         />
                         <button
-                          aria-label="Tambah task"
+                          aria-label="Add task"
                           type="submit"
                           disabled={busy || !taskTitle.trim()}
                         >
                           <Plus size={20} />
                         </button>
                         <label className="task-add-date">
-                          Untuk tanggal
+                          Due date
                           <input
-                            aria-label="Tanggal task baru"
+                            aria-label="New task date"
                             type="date"
                             required
                             value={taskDate}
@@ -897,19 +872,19 @@ export function App() {
                             {visibleTasks.some(
                               (t) => t.date === selectedDate && t.completed_at,
                             )
-                              ? "Nice, task hari ini sudah beres."
-                              : "Belum ada task di tanggal ini."}
+                              ? "All tasks for this date are done."
+                              : "No tasks for this date."}
                           </p>
-                          <span>Tulis satu hal yang mau lo beresin.</span>
+                          <span>Add a task to get started.</span>
                         </div>
                       )}
                       {overdue.length > 0 && (
                         <div className="overdue-section">
                           <div className="overdue-heading">
                             <span>
-                              Tertunda <b>{overdue.length}</b>
+                              Overdue <b>{overdue.length}</b>
                             </span>
-                            <span>Boleh lanjut, boleh lepas.</span>
+                            <span>Complete, reschedule, or delete.</span>
                           </div>
                           {overdue.map(renderTask)}
                         </div>
@@ -938,7 +913,7 @@ export function App() {
                         </>
                       )}
                       <div className="card-footer-note">
-                        <span>Task bantu lo beres-beres. XP tumbuh dari habit.</span>
+                        <span>Earn XP by completing habit targets.</span>
                       </div>
                     </section>
                   </div>
@@ -963,9 +938,7 @@ export function App() {
                         <span>{data.habits.filter((h) => h.archived_on).length}</span>
                       </button>
                     </div>
-                    <p className="muted">
-                      Target boleh kecil. Yang penting punya ruang buat diulang.
-                    </p>
+                    <p className="muted">Choose targets you can reach consistently.</p>
                   </div>
                   <section className="card managed-habits">
                     {data.habits
@@ -977,13 +950,13 @@ export function App() {
                         <Archive size={28} />
                         <h3>
                           {showArchived
-                            ? "Belum ada habit diarsipkan."
+                            ? "No archived habits."
                             : "Make a little space for growth."}
                         </h3>
                         <p>
                           {showArchived
-                            ? "Habit yang diarsipkan tetap menyimpan riwayat dan XP."
-                            : "Buat habit pertama yang cocok sama keseharian lo."}
+                            ? "Your history and XP remain available after archiving."
+                            : "Create a habit that fits your routine."}
                         </p>
                         {!showArchived && (
                           <button
@@ -999,10 +972,7 @@ export function App() {
                   </section>
                   <div className="gentle-note">
                     <Sparkles size={19} />
-                    <p>
-                      Hidup berubah, rutinitas juga boleh berubah. Lo bisa edit target
-                      atau arsipkan habit kapan aja.
-                    </p>
+                    <p>Edit targets or archive habits as your routine changes.</p>
                   </div>
                 </>
               )}
@@ -1011,7 +981,7 @@ export function App() {
                   fallback={
                     <div className="loading-state">
                       <LoaderCircle className="spin" />
-                      Menyiapkan insights…
+                      Loading insights…
                     </div>
                   }
                 >
@@ -1026,17 +996,16 @@ export function App() {
             <span>
               DinoHabits <span className="footer-dot">·</span>{" "}
               {repository.mode === "demo" ? "Demo data" : "Local-first"}{" "}
-              <span className="footer-dot">·</span> WIB
+              <span className="footer-dot">·</span> Jakarta time
             </span>
           </footer>
         </main>
       </div>
-      <nav className="mobile-nav" aria-label="Navigasi mobile">
+      <nav className="mobile-nav" aria-label="Mobile navigation">
         <div className="mobile-nav-date">
           <time className="today-date" dateTime={currentDate}>
             {fullDate}
           </time>
-          {themeButton}
         </div>
         <div className="mobile-nav-tabs">
           {NAV.map(({ id, label, icon: Icon }) => (
@@ -1050,7 +1019,7 @@ export function App() {
               <span>{label}</span>
             </button>
           ))}
-          <button aria-label="Buka settings" onClick={() => setSettings(true)}>
+          <button aria-label="Open settings" onClick={() => setSettings(true)}>
             <Settings2 size={20} />
             <span>Settings</span>
           </button>
@@ -1062,12 +1031,12 @@ export function App() {
           <span>{toast.text}</span>
           {toast.undo && (
             <button onClick={toast.undo} disabled={busy}>
-              Urungkan
+              Undo
             </button>
           )}
           <button
             className="toast-close"
-            aria-label="Tutup pesan"
+            aria-label="Dismiss message"
             onClick={() => setToast(null)}
           >
             <X size={16} />
@@ -1099,13 +1068,13 @@ export function App() {
           onClose={() => setEditingTask(null)}
           onSave={async (task) => {
             await mutate(() => repository.saveTask(task));
-            notify("Task diperbarui.");
+            notify("Task updated.");
           }}
         />
       )}
       {showWeeklyInfo && (
         <Modal
-          title="Cara hitung target mingguan"
+          title="How weekly goals are calculated"
           onClose={() => setShowWeeklyInfo(false)}
         >
           <div className="weekly-details">
@@ -1124,7 +1093,7 @@ export function App() {
                 <thead>
                   <tr>
                     <th scope="col">Habit</th>
-                    <th scope="col">Tercapai / Target</th>
+                    <th scope="col">Completed / Target</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1147,29 +1116,41 @@ export function App() {
                 </tfoot>
               </table>
             ) : (
-              <p>Belum ada target minggu ini.</p>
+              <p>No goals this week.</p>
             )}
             <p>
-              Persentase = target tercapai ÷ total target × 100%. Target dihitung untuk
-              satu minggu penuh, termasuk hari yang belum lewat.
+              Percentage = completed targets ÷ total targets × 100%. The total covers the
+              full week, including upcoming days.
             </p>
             <p>
-              Habit harian atau hari tertentu dihitung sejak habit aktif. Untuk habit
-              fleksibel, jumlah sesi mengikuti target mingguan dan jumlah hari aktif yang
-              tersedia.
+              Daily and fixed-day habits count each scheduled day while the habit is
+              active. Flexible habits count their weekly session target, up to the number
+              of active days available.
             </p>
-            <p className="weekly-example">
-              <strong>Contoh</strong>
-              <br />
-              Belajar dan Baca mulai Rabu, jadi masing-masing punya 5 target sampai
-              Minggu. Lari punya target 3 sesi bebas. Kalau masing-masing tercapai sekali:
-              <br />
-              Tercapai: 1 + 1 + 1 = 3
-              <br />
-              Total target: 5 + 5 + 3 = 13
-              <br />
-              Persentase: 3 ÷ 13 × 100% ≈ 23%
-            </p>
+            <div className="weekly-example">
+              <strong>Example</strong>
+              <p>
+                <strong className="example-habit">Study</strong> and{" "}
+                <strong className="example-habit">Read</strong> start on Wednesday, so
+                each has <strong>5 targets</strong> through Sunday.
+              </p>
+              <p>
+                <strong className="example-habit">Run</strong> has a goal of{" "}
+                <strong>3 sessions</strong> on any day that week. If you complete each
+                habit once:
+              </p>
+              <div className="weekly-example-calculation">
+                <p>
+                  Completed: 1 + 1 + 1 = <strong>3</strong>
+                </p>
+                <p>
+                  Total targets: 5 + 5 + 3 = <strong>13</strong>
+                </p>
+                <p>
+                  Percentage: 3 ÷ 13 × 100% ≈ <strong>23%</strong>
+                </p>
+              </div>
+            </div>
           </div>
         </Modal>
       )}
@@ -1179,9 +1160,15 @@ export function App() {
             <div className="setting-row">
               <div>
                 <h3>Appearance</h3>
-                <p className="muted">Dino dan chart ikut tema pilihan lo.</p>
+                <p className="muted">The theme also applies to Dino and your charts.</p>
               </div>
-              <button className="button secondary small" onClick={toggleTheme}>
+              <button
+                className="button secondary small"
+                aria-label={
+                  theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+                }
+                onClick={toggleTheme}
+              >
                 {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}{" "}
                 {theme === "dark" ? "Dark" : "Light"}
               </button>
@@ -1191,9 +1178,8 @@ export function App() {
               <div>
                 <h3>Data stays on this browser</h3>
                 <p>
-                  Belum ada sinkronisasi antarperangkat. Export backup sebelum ganti
-                  browser atau hapus data situs. Import di perangkat lain akan mengganti
-                  data lokalnya.
+                  Export a backup before switching browsers or clearing site data.
+                  Importing replaces the workspace on the receiving browser.
                 </p>
               </div>
             </div>
@@ -1222,13 +1208,13 @@ export function App() {
                     ? "Back to your workspace"
                     : "Explore the demo"}
                 </h3>
-                <p className="muted">Data contoh terpisah dari catatan asli lo.</p>
+                <p className="muted">The demo uses its own sample data.</p>
               </div>
               <a
                 className="icon-button"
                 href={repository.mode === "demo" ? "/" : "/?demo=1"}
                 aria-label={
-                  repository.mode === "demo" ? "Buka workspace asli" : "Buka demo"
+                  repository.mode === "demo" ? "Open your workspace" : "Open demo"
                 }
               >
                 <ExternalLink size={19} />
@@ -1240,13 +1226,12 @@ export function App() {
                 How growth works
               </h3>
               <p>
-                Target habit tercapai = 20 XP. Setiap 100 XP naik satu level. Mencatat
-                ulang di hari yang sama nggak menggandakan XP. Koreksi atau pembatalan
-                catatan akan menyesuaikan XP.
+                A completed habit target earns 20 XP, once per habit per day. Every 100 XP
+                earns a level. Editing or undoing a check-in updates your XP.
               </p>
               <p>
-                Untuk habit mingguan, satu tanggal dihitung satu sesi. Minggu dimulai
-                Senin, tanggal mengikuti WIB. Tema tersimpan per perangkat.
+                Flexible habits count one session per day. Weeks start on Monday and use
+                Jakarta time. Your theme preference is saved in this browser.
               </p>
             </div>
           </div>
@@ -1257,7 +1242,7 @@ export function App() {
         accept="application/json,.json"
         hidden
         ref={fileInput}
-        aria-label="File backup"
+        aria-label="Backup file"
         onChange={(e) => {
           void readImport(e.target.files?.[0]);
           e.target.value = "";
@@ -1266,19 +1251,21 @@ export function App() {
       {importing && (
         <Modal title="Import this backup?" onClose={() => setImporting(null)}>
           <p className="muted">
-            Backup berisi {importing.habits.length} habit, {importing.logs.length}{" "}
-            catatan, dan {importing.tasks.filter((t) => !t.deleted_at).length} task.
+            This backup contains {importing.habits.length} habits, {importing.logs.length}{" "}
+            activity logs, and {importing.tasks.filter((t) => !t.deleted_at).length}{" "}
+            tasks.
           </p>
           <div className="import-warning">
             <AlertCircle size={20} />
             <p>
-              Data workspace {repository.mode === "demo" ? "demo" : "lokal"} di browser
-              ini akan diganti. Export backup dulu kalau data sekarang masih dibutuhkan.
+              Importing replaces this browser’s{" "}
+              {repository.mode === "demo" ? "demo" : "local"} workspace. Export your
+              current data first if you want to keep it.
             </p>
           </div>
           <div className="backup-buttons">
             <button className="button secondary" onClick={exportData}>
-              Export data sekarang
+              Export current data
             </button>
             <button
               className="button primary"
@@ -1289,12 +1276,12 @@ export function App() {
                 })
                   .then(() => {
                     setImporting(null);
-                    notify("Backup berhasil diimpor.");
+                    notify("Backup imported.");
                   })
                   .catch(() => {});
               }}
             >
-              Ganti & import
+              Replace and import
             </button>
           </div>
         </Modal>

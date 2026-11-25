@@ -48,32 +48,32 @@ export const HABIT_ICONS = {
   sun: Sun,
 };
 const iconLabels: Record<HabitIcon, string> = {
-  learn: "Belajar",
-  run: "Lari",
-  book: "Baca",
-  water: "Minum",
-  health: "Kesehatan",
-  focus: "Fokus",
-  workout: "Olahraga",
-  sleep: "Tidur",
-  write: "Menulis",
-  mindful: "Meditasi",
-  food: "Makan",
-  content: "Konten",
-  music: "Musik",
-  sun: "Pagi",
+  learn: "Study",
+  run: "Running",
+  book: "Reading",
+  water: "Water",
+  health: "Health",
+  focus: "Focus",
+  workout: "Exercise",
+  sleep: "Sleep",
+  write: "Writing",
+  mindful: "Meditation",
+  food: "Meals",
+  content: "Content",
+  music: "Music",
+  sun: "Morning",
 };
 const metricExample: Record<HabitConfig["metric"], string> = {
-  check: "Contoh: centang setelah merapikan tempat tidur.",
-  count: "Contoh: baca 10 halaman, lari 3 km, atau minum 8 gelas.",
-  duration: "Contoh: belajar 30 menit atau meditasi 10 menit.",
+  check: "Example: Tick the box after making your bed.",
+  count: "Example: Read 10 pages, run 3 km, or drink 8 glasses of water.",
+  duration: "Example: Study for 30 minutes or meditate for 10 minutes.",
 };
 const defaultConfig: HabitConfig = {
   name: "",
   icon: "learn",
   color: "lime",
   metric: "check",
-  unit: "kali",
+  unit: "times",
   target: 1,
   schedule: "daily",
   days: [1, 2, 3, 4, 5],
@@ -102,38 +102,38 @@ export function HabitForm({
     const config = {
       ...value,
       name: value.name.trim(),
-      unit: value.metric === "check" ? "kali" : value.unit.trim(),
+      unit: value.metric === "check" ? "times" : value.unit.trim(),
       target: value.metric === "check" ? 1 : value.target,
     };
     if (!validHabit(config)) {
-      setError("Isi nama, target positif, satuan, dan jadwal yang valid.");
+      setError("Enter a name, a positive target, a unit, and a valid schedule.");
       return;
     }
     try {
       await onSave(config);
       onClose();
     } catch {
-      setError("Belum tersimpan. Coba lagi, ya.");
+      setError("Could not save the habit. Please try again.");
     }
   }
   return (
     <Modal title={habit ? "Edit habit" : "Start a new habit"} onClose={onClose}>
-      <p className="muted form-intro">Mulai dari langkah kecil yang bisa lo ulang.</p>
+      <p className="muted form-intro">Start with a target you can reach consistently.</p>
       <form onSubmit={submit}>
         <fieldset disabled={busy}>
           <label className="field">
-            Nama habit
+            Habit name
             <input
               autoFocus
               value={value.name}
               onChange={(e) => update("name", e.target.value)}
               maxLength={80}
-              placeholder="Misalnya: baca sebelum tidur"
+              placeholder="e.g. Read before bed"
               required
             />
           </label>
           <div className="field">
-            Pilih ikon
+            Choose an icon
             <div className="option-row">
               {HABIT_ICON_IDS.map((id) => {
                 const Icon = HABIT_ICONS[id];
@@ -141,7 +141,7 @@ export function HabitForm({
                   <button
                     key={id}
                     type="button"
-                    aria-label={`Ikon ${iconLabels[id]}`}
+                    aria-label={`${iconLabels[id]} icon`}
                     title={iconLabels[id]}
                     aria-pressed={value.icon === id}
                     className={`choice icon-choice ${value.icon === id ? "selected" : ""}`}
@@ -154,13 +154,13 @@ export function HabitForm({
             </div>
           </div>
           <div className="field">
-            Warna
+            Colour
             <div className="option-row">
               {HABIT_COLORS.map((color) => (
                 <button
                   type="button"
                   key={color}
-                  aria-label={`Warna ${color}`}
+                  aria-label={`${color[0].toUpperCase() + color.slice(1)} colour`}
                   title={color}
                   aria-pressed={value.color === color}
                   className={`color-choice tone-${color}`}
@@ -172,7 +172,7 @@ export function HabitForm({
             </div>
           </div>
           <label className="field">
-            Cara mencatat
+            Tracking method
             <SelectField
               aria-describedby="habit-metric-example"
               value={value.metric}
@@ -184,16 +184,16 @@ export function HabitForm({
                   target: metric === "check" ? 1 : metric === "duration" ? 30 : 10,
                   unit:
                     metric === "duration"
-                      ? "menit"
+                      ? "minutes"
                       : metric === "count"
-                        ? "halaman"
-                        : "kali",
+                        ? "pages"
+                        : "times",
                 }));
               }}
             >
               <option value="check">Checklist</option>
-              <option value="count">Jumlah</option>
-              <option value="duration">Durasi</option>
+              <option value="count">Quantity</option>
+              <option value="duration">Duration</option>
             </SelectField>
           </label>
           <p className="field-hint metric-example" id="habit-metric-example">
@@ -202,7 +202,7 @@ export function HabitForm({
           {value.metric !== "check" && (
             <div className="form-grid">
               <label className="field">
-                Target per hari / sesi
+                Target per day or session
                 <input
                   type="number"
                   min="0.01"
@@ -214,28 +214,28 @@ export function HabitForm({
                 />
               </label>
               <label className="field">
-                Satuan
+                Unit
                 <input
                   value={value.unit}
                   maxLength={20}
                   onChange={(e) => update("unit", e.target.value)}
-                  placeholder="halaman"
+                  placeholder="pages"
                   required
                 />
               </label>
             </div>
           )}
           <label className="field">
-            Jadwal
+            Schedule
             <SelectField
               value={value.schedule}
               onChange={(e) =>
                 update("schedule", e.target.value as HabitConfig["schedule"])
               }
             >
-              <option value="daily">Setiap hari</option>
-              <option value="days">Hari tertentu</option>
-              <option value="weekly">Beberapa kali seminggu</option>
+              <option value="daily">Every day</option>
+              <option value="days">Specific days</option>
+              <option value="weekly">Flexible weekly goal</option>
             </SelectField>
           </label>
           {value.schedule === "days" && (
@@ -255,14 +255,14 @@ export function HabitForm({
                     )
                   }
                 >
-                  {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][d]}
+                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]}
                 </button>
               ))}
             </div>
           )}
           {value.schedule === "weekly" && (
             <label className="field">
-              Target sesi per minggu
+              Sessions per week
               <input
                 type="number"
                 min="1"
@@ -273,14 +273,14 @@ export function HabitForm({
                 required
               />
               <span className="field-hint">
-                Bebas pilih hari. Maksimal satu sesi yang menghasilkan XP per hari.
+                Choose any day. One completed session can earn XP each day.
               </span>
             </label>
           )}
           {habit && (
             <p className="form-note">
-              Target baru berlaku mulai hari ini untuk catatan baru. Perubahan jadwal
-              mulai Senin depan supaya riwayat minggu ini tetap konsisten.
+              Target changes apply to new logs from today. Schedule changes start next
+              Monday.
             </p>
           )}
           {error && (
@@ -289,7 +289,7 @@ export function HabitForm({
             </p>
           )}
           <button className="button primary full" type="submit">
-            {busy ? "Menyimpan…" : habit ? "Save changes" : "Create habit"}
+            {busy ? "Saving…" : habit ? "Save changes" : "Create habit"}
           </button>
         </fieldset>
       </form>

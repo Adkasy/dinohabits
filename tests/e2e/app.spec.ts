@@ -1,69 +1,84 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createStarterData, today, shiftDate } from "../../src/domain";
+
+async function switchTheme(page: Page, theme: "light" | "dark") {
+  const control = page.getByRole("button", { name: `Switch to ${theme} theme` });
+  await expect(control).toHaveCount(0);
+  await page.getByRole("button", { name: "Open settings" }).click();
+  await control.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  await page.keyboard.press("Escape");
+}
 
 test("habit progress persists, XP is idempotent, and task completion awards no XP", async ({
   page,
 }) => {
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
   await expect(
     page.getByRole("heading", { name: "Your first small step." }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Cara hitung target mingguan" }).click();
-  const emptyWeek = page.getByRole("dialog", { name: "Cara hitung target mingguan" });
-  await expect(emptyWeek.getByText("Belum ada target minggu ini.")).toBeVisible();
+  await page.getByRole("button", { name: "How weekly goals are calculated" }).click();
+  const emptyWeek = page.getByRole("dialog", { name: "How weekly goals are calculated" });
+  await expect(emptyWeek.getByText("No goals this week.")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "New habit", exact: true }).click();
-  await page.getByLabel("Nama habit").fill("Stretch");
+  await page.getByLabel("Habit name").fill("Stretch");
   await page.getByRole("button", { name: "Create habit", exact: true }).click();
-  await page.getByRole("button", { name: "Catat Stretch", exact: true }).click();
+  await page.getByRole("button", { name: "Log Stretch", exact: true }).click();
   await expect(page.getByText("20 / 100 XP", { exact: true })).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Ubah catatan Stretch" }),
+    page.getByRole("button", { name: "Edit progress for Stretch" }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("20 / 100 XP", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Ubah catatan Stretch" }).click();
+  await page.getByRole("button", { name: "Edit progress for Stretch" }).click();
   await expect(page.getByText("0 / 100 XP", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Catat Stretch", exact: true }).click();
-  await page.getByLabel("Task baru", { exact: true }).fill("Take content");
-  await page.getByRole("button", { name: "Tambah task", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Selesaikan Take content", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Log Stretch", exact: true }).click();
+  await page.getByLabel("New task", { exact: true }).fill("Take content");
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await page.getByRole("button", { name: "Complete Take content", exact: true }).click();
   await expect(page.getByText("20 / 100 XP", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "New habit", exact: true }).click();
-  await page.getByLabel("Nama habit").fill("Read");
-  await page.getByRole("button", { name: "Ikon Menulis" }).click();
-  await page.getByRole("button", { name: "Warna teal" }).click();
-  await page.getByLabel("Cara mencatat").selectOption("count");
-  await expect(page.getByLabel("Cara mencatat")).toHaveAccessibleDescription(
-    "Contoh: baca 10 halaman, lari 3 km, atau minum 8 gelas.",
+  await page.getByLabel("Habit name").fill("Read");
+  await page.getByRole("button", { name: "Writing icon" }).click();
+  await page.getByRole("button", { name: "Teal colour" }).click();
+  await page.getByLabel("Tracking method").selectOption("count");
+  await expect(page.getByLabel("Tracking method")).toHaveAccessibleDescription(
+    "Example: Read 10 pages, run 3 km, or drink 8 glasses of water.",
   );
   await page.getByRole("button", { name: "Create habit", exact: true }).click();
-  await page.getByRole("button", { name: "Catat Read", exact: true }).click();
-  const progress = page.getByLabel("Jumlah tercatat");
+  const readRow = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Read", exact: true }),
+  });
+  await expect(readRow.getByText("0/10", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Log Read", exact: true }).click();
+  const progress = page.getByLabel("Recorded amount");
   await expect(progress).toHaveValue("");
   await progress.pressSequentially("5");
   await expect(progress).toHaveValue("5");
   await page.getByRole("button", { name: "Save progress", exact: true }).click();
   await expect(page.getByText("20 / 100 XP", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Catat Read", exact: true }).click();
-  await page.getByRole("button", { name: "Isi sesuai target" }).click();
+  await expect(readRow.getByText("5/10", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Log Read", exact: true }).click();
+  await expect(progress).toHaveValue("5");
+  await page.getByRole("button", { name: "Use target amount" }).click();
   await page.getByRole("button", { name: "Save progress", exact: true }).click();
   await expect(page.getByText("40 / 100 XP", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Ubah catatan Read", exact: true }).click();
-  await page.getByLabel("Jumlah tercatat").fill("20");
+  await expect(readRow.getByText("10/10", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit progress for Read", exact: true }).click();
+  await page.getByLabel("Recorded amount").fill("20");
   await page.getByRole("button", { name: "Save progress", exact: true }).click();
   await expect(page.getByText("40 / 100 XP", { exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Habits", exact: true }).click();
   await page.getByRole("button", { name: "Edit Read", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Ikon Menulis" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Writing icon" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.getByRole("button", { name: "Warna teal" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Teal colour" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -73,54 +88,54 @@ test("overdue tasks can be deleted and restored; future tasks keep their date", 
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Task baru", { exact: true }).fill("Shot tambahan");
-  await page.getByLabel("Tanggal task baru").fill(shiftDate(today(), -1));
-  await page.getByRole("button", { name: "Tambah task", exact: true }).click();
-  await expect(page.getByText("Tertunda", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Hapus Shot tambahan", exact: true }).click();
+  await page.getByLabel("New task", { exact: true }).fill("Extra footage");
+  await page.getByLabel("New task date").fill(shiftDate(today(), -1));
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await expect(page.getByText("Overdue", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Delete Extra footage", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Edit task Shot tambahan", exact: true }),
+    page.getByRole("button", { name: "Edit task Extra footage", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Urungkan", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Edit task Shot tambahan", exact: true }),
+    page.getByRole("button", { name: "Edit task Extra footage", exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Edit task Shot tambahan", exact: true })
+    .getByRole("button", { name: "Edit task Extra footage", exact: true })
     .click();
-  await page.getByLabel("Task", { exact: true }).fill("Shot sudah dijadwalkan");
-  await page.getByLabel("Tanggal", { exact: true }).fill(today());
+  await page.getByLabel("Task", { exact: true }).fill("Rescheduled shoot");
+  await page.getByLabel("Date", { exact: true }).fill(today());
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Edit task Shot sudah dijadwalkan" }),
+    page.getByRole("button", { name: "Edit task Rescheduled shoot" }),
   ).toBeVisible();
-  await expect(page.getByText("Tertunda", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("Overdue", { exact: false })).toHaveCount(0);
 });
 
 test("backup export/import restores data and demo stays isolated", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Mulai dari 3 contoh habit" }).click();
+  await page.getByRole("button", { name: "Add 3 example habits" }).click();
   await expect(
-    page.getByRole("heading", { name: "Belajar hal baru", exact: true }),
+    page.getByRole("heading", { name: "Study something new", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Buka settings", exact: true }).click();
+  await page.getByRole("button", { name: "Open settings", exact: true }).click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup", exact: true }).click();
   const download = await downloadPromise;
   const filePath = await download.path();
   await page.getByRole("button", { name: "Import backup", exact: true }).click();
-  await page.getByLabel("File backup", { exact: true }).setInputFiles(filePath!);
+  await page.getByLabel("Backup file", { exact: true }).setInputFiles(filePath!);
   await expect(page.getByRole("dialog", { name: "Import this backup?" })).toBeVisible();
-  await page.getByRole("button", { name: "Ganti & import", exact: true }).click();
+  await page.getByRole("button", { name: "Replace and import", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Belajar hal baru", exact: true }),
+    page.getByRole("heading", { name: "Study something new", exact: true }),
   ).toBeVisible();
   await page.goto("/?demo=1");
   await expect(page.getByText(/Demo mode/)).toBeVisible();
   await page.goto("/");
   await expect(page.getByText("0 / 100 XP", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Belajar hal baru", exact: true }),
+    page.getByRole("heading", { name: "Study something new", exact: true }),
   ).toBeVisible();
 });
 
@@ -131,29 +146,29 @@ test("archive preserves XP, theme survives reload, and screens fit phone/tablet/
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: "Mulai dari 3 contoh habit" }).click();
-  await page.getByRole("button", { name: "Catat Baca buku", exact: true }).click();
-  await page.getByRole("button", { name: "Isi sesuai target" }).click();
+  await page.getByRole("button", { name: "Add 3 example habits" }).click();
+  await page.getByRole("button", { name: "Log Read a book", exact: true }).click();
+  await page.getByRole("button", { name: "Use target amount" }).click();
   await page.getByRole("button", { name: "Save progress", exact: true }).click();
   await page.getByRole("button", { name: "Habits", exact: true }).click();
-  await page.getByRole("button", { name: "Arsipkan Baca buku", exact: true }).click();
+  await page.getByRole("button", { name: "Archive Read a book", exact: true }).click();
   await page.getByRole("button", { name: /Archived/ }).click();
   await expect(
-    page.getByRole("button", { name: "Aktifkan Baca buku", exact: true }),
+    page.getByRole("button", { name: "Restore Read a book", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Today", exact: true }).click();
   await expect(page.getByText("20 / 100 XP", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Insights", exact: true }).click();
-  await page.getByRole("button", { name: "Lihat data chart", exact: true }).click();
+  await page.getByRole("button", { name: "View chart data", exact: true }).click();
   await expect(
     page
-      .getByRole("table", { name: "Habit tercapai per hari" })
+      .getByRole("table", { name: "Completed habits by date" })
       .locator("tbody tr")
       .last()
       .locator("td")
       .last(),
   ).toHaveText("1");
-  await page.getByRole("button", { name: "Ganti ke tema gelap" }).click();
+  await switchTheme(page, "dark");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.goto("/?demo=1");
@@ -178,13 +193,7 @@ test("archive preserves XP, theme survives reload, and screens fit phone/tablet/
       ).toBe(true);
     }
   }
-  await page.getByRole("button", { name: "Buka settings" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Your space, your settings" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Ganti ke tema terang" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await switchTheme(page, "light");
   expect(errors).toEqual([]);
 });
 
@@ -209,10 +218,10 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
   const earlier = {
     ...study,
     id: "earlier",
-    name: "Belajar lama",
+    name: "Archived study",
     created_on: "2026-11-18",
     archived_on: "2026-11-23",
-    history: [{ ...study.history[0], name: "Belajar lama" }],
+    history: [{ ...study.history[0], name: "Archived study" }],
   };
   data.habits.push(earlier);
   data.logs.push({
@@ -230,15 +239,16 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
   }, data);
   await page.goto("/");
   await expect(page.locator("time.today-date:visible")).toHaveText(
-    "Rabu, 25 November 2026",
+    "Wednesday, 25 November 2026",
   );
-  await expect(page.getByText("3 dari 13 target habit")).toBeVisible();
-  const weekInfo = page.getByRole("button", { name: "Cara hitung target mingguan" });
+  await expect(page.getByText("3 of 13 habit targets")).toBeVisible();
+  await expect(page.getByText("1/3 sessions this week", { exact: true })).toBeVisible();
+  const weekInfo = page.getByRole("button", { name: "How weekly goals are calculated" });
   await weekInfo.focus();
   await page.keyboard.press("Enter");
-  const details = page.getByRole("dialog", { name: "Cara hitung target mingguan" });
+  const details = page.getByRole("dialog", { name: "How weekly goals are calculated" });
   await expect(
-    details.getByText("Senin, 23 November – Minggu, 29 November 2026"),
+    details.getByText("Monday 23 November – Sunday, 29 November 2026"),
   ).toBeVisible();
   await expect(details.getByRole("cell", { name: "1/5", exact: true })).toHaveCount(2);
   await expect(details.getByRole("cell", { name: "1/3", exact: true })).toBeVisible();
@@ -249,19 +259,19 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
   await page.keyboard.press("Escape");
   await expect(weekInfo).toBeFocused();
   await page.getByRole("button", { name: "View insights" }).click();
-  const table = page.getByRole("table", { name: "Riwayat habit per tanggal" });
+  const table = page.getByRole("table", { name: "Habit history by date" });
   await expect(
-    table.getByRole("columnheader", { name: "Rabu, 25 November 2026" }),
+    table.getByRole("columnheader", { name: "Wednesday, 25 November 2026" }),
   ).toBeVisible();
   const studyRow = table
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name: study.name, exact: true }) });
   await expect(studyRow.locator("td:empty")).toHaveCount(2);
-  await expect(studyRow.getByRole("cell", { name: "Menunggu", exact: true })).toHaveCount(
+  await expect(studyRow.getByRole("cell", { name: "Pending", exact: true })).toHaveCount(
     4,
   );
   await expect(
-    studyRow.getByRole("cell", { name: "Tercapai (30/30 menit)" }),
+    studyRow.getByRole("cell", { name: "Completed (30/30 minutes)" }),
   ).toBeVisible();
   const runRow = table
     .getByRole("row")
@@ -272,30 +282,30 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
   const currentWidths = await columns.evaluateAll((cells) =>
     cells.map((cell) => cell.getBoundingClientRect().width),
   );
-  await page.getByRole("button", { name: "Minggu riwayat sebelumnya" }).click();
+  await page.getByRole("button", { name: "Previous history week" }).click();
   await expect(
-    table.getByRole("columnheader", { name: "Rabu, 18 November 2026" }),
+    table.getByRole("columnheader", { name: "Wednesday, 18 November 2026" }),
   ).toBeVisible();
   const earlierRow = table
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name: earlier.name }) });
   await expect(
-    earlierRow.getByRole("cell", { name: "Tidak dilakukan (15/30 menit)" }),
+    earlierRow.getByRole("cell", { name: "Not completed (15/30 minutes)" }),
   ).toBeVisible();
   await expect(
-    earlierRow.getByRole("cell", { name: "Tidak dilakukan", exact: true }),
+    earlierRow.getByRole("cell", { name: "Not completed", exact: true }),
   ).toHaveCount(4);
   expect(
     await columns.evaluateAll((cells) =>
       cells.map((cell) => cell.getBoundingClientRect().width),
     ),
   ).toEqual(currentWidths);
-  await page.getByRole("button", { name: "Minggu riwayat berikutnya" }).click();
+  await page.getByRole("button", { name: "Next history week" }).click();
   await expect(
-    table.getByRole("columnheader", { name: "Rabu, 25 November 2026" }),
+    table.getByRole("columnheader", { name: "Wednesday, 25 November 2026" }),
   ).toBeVisible();
   await page.setViewportSize({ width: 320, height: 800 });
-  const scroller = page.getByRole("region", { name: "Gulir tabel riwayat" });
+  const scroller = page.getByRole("region", { name: "Scrollable habit history" });
   const { scrolled, frozen } = await scroller.evaluate((element) => {
     const firstColumn = element.querySelector("tbody th")!;
     const startX = firstColumn.getBoundingClientRect().left;
@@ -306,7 +316,7 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
     };
   });
   expect(scrolled && frozen).toBe(true);
-  const trend = page.getByRole("img", { name: /Tren Belajar hal baru/ });
+  const trend = page.getByRole("img", { name: /14-day trend for Study something new/ });
   await expect(trend.getByText("12 Nov", { exact: true })).toBeVisible();
   const firstDate = (await trend.getByText("12 Nov", { exact: true }).boundingBox())!;
   const zero = (await trend.getByText("0", { exact: true }).boundingBox())!;
@@ -316,18 +326,18 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
 
 test("future tasks remain reachable and editable", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Task baru", { exact: true }).fill("Shoot besok");
-  await page.getByLabel("Tanggal task baru").fill(shiftDate(today(), 1));
-  await page.getByRole("button", { name: "Tambah task", exact: true }).click();
+  await page.getByLabel("New task", { exact: true }).fill("Film tomorrow");
+  await page.getByLabel("New task date").fill(shiftDate(today(), 1));
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
   await page.getByText("Upcoming (1)", { exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Edit task Shoot besok", exact: true }),
+    page.getByRole("button", { name: "Edit task Film tomorrow", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Selesaikan Shoot besok", exact: true }).click();
+  await page.getByRole("button", { name: "Complete Film tomorrow", exact: true }).click();
   await page.getByRole("button", { name: "Completed (1)", exact: true }).click();
   await expect(
     page.getByRole("button", {
-      name: "Batalkan selesai Shoot besok",
+      name: "Reopen Film tomorrow",
       exact: true,
     }),
   ).toBeVisible();
@@ -337,8 +347,7 @@ test("key views and dialogs meet automated accessibility checks", async ({ page 
   test.setTimeout(60000);
   await page.goto("/?demo=1");
   for (const theme of ["light", "dark"]) {
-    if (theme === "dark")
-      await page.getByRole("button", { name: "Ganti ke tema gelap" }).click();
+    if (theme === "dark") await switchTheme(page, "dark");
     for (const name of ["Today", "Habits", "Insights", "My Dino"]) {
       await page
         .getByRole("button", {
@@ -376,14 +385,12 @@ test("storage failures keep the task draft and never report a successful save", 
       throw new DOMException("Quota exceeded", "QuotaExceededError");
     };
   });
-  await page.getByLabel("Task baru", { exact: true }).fill("Draft yang belum tersimpan");
-  await page.getByRole("button", { name: "Tambah task", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Penyimpanan browser penuh");
-  await expect(page.getByLabel("Task baru", { exact: true })).toHaveValue(
-    "Draft yang belum tersimpan",
-  );
+  await page.getByLabel("New task", { exact: true }).fill("Unsaved draft");
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Browser storage is full");
+  await expect(page.getByLabel("New task", { exact: true })).toHaveValue("Unsaved draft");
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: "Edit task Draft yang belum tersimpan" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit task Unsaved draft" })).toHaveCount(
+    0,
+  );
 });

@@ -23,7 +23,7 @@ export function RecordModal({
   const [value, setValue] = useState(log?.value ? String(log.value) : ""),
     [error, setError] = useState("");
   return (
-    <Modal title={`Catat ${config.name}`} onClose={onClose}>
+    <Modal title={`Log ${config.name}`} onClose={onClose}>
       <p className="muted">
         {dateLabel(date)} · target {target} {unit}
       </p>
@@ -33,11 +33,13 @@ export function RecordModal({
           if (value === "") return;
           void onSave(Number(value))
             .then(onClose)
-            .catch(() => setError("Belum tersimpan. Isi angka valid lalu coba lagi."));
+            .catch(() =>
+              setError("Could not save your progress. Check the amount and try again."),
+            );
         }}
       >
         <label className="field record-field">
-          Jumlah tercatat ({unit})
+          Recorded amount ({unit})
           <input
             autoFocus
             type="number"
@@ -51,7 +53,7 @@ export function RecordModal({
           />
         </label>
         <p className="field-hint">
-          Masukkan total hari ini. Lo bisa mencatat sedikit demi sedikit.
+          Enter the total for this date. You can update it as you go.
         </p>
         <div className="quick-record">
           <button
@@ -59,10 +61,10 @@ export function RecordModal({
             type="button"
             onClick={() => setValue(String(target))}
           >
-            Isi sesuai target
+            Use target amount
           </button>
           <button className="text-button" type="button" onClick={() => setValue("0")}>
-            Reset ke 0
+            Reset to 0
           </button>
         </div>
         {error && (
@@ -71,7 +73,7 @@ export function RecordModal({
           </p>
         )}
         <button className="button primary full" disabled={busy} type="submit">
-          {busy ? "Menyimpan…" : "Save progress"}
+          {busy ? "Saving…" : "Save progress"}
         </button>
       </form>
     </Modal>
@@ -99,7 +101,7 @@ export function TaskModal({
           if (!title.trim()) return;
           void onSave({ ...task, title: title.trim(), date })
             .then(onClose)
-            .catch(() => setError("Task belum tersimpan. Coba lagi."));
+            .catch(() => setError("Could not save the task. Please try again."));
         }}
       >
         <label className="field">
@@ -113,7 +115,7 @@ export function TaskModal({
           />
         </label>
         <label className="field">
-          Tanggal
+          Date
           <input
             type="date"
             value={date}

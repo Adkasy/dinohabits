@@ -14,9 +14,9 @@ import {
 } from "../domain";
 
 const statuses = {
-  complete: { label: "Tercapai", Icon: Check },
-  missed: { label: "Tidak dilakukan", Icon: X },
-  pending: { label: "Menunggu", Icon: Clock3 },
+  complete: { label: "Completed", Icon: Check },
+  missed: { label: "Not completed", Icon: X },
+  pending: { label: "Pending", Icon: Clock3 },
 };
 type Status = keyof typeof statuses;
 
@@ -71,11 +71,11 @@ export function HabitHistory({ data, today }: { data: AppData; today: string }) 
   return (
     <section className="card chart-card habit-history">
       <div className="section-heading">
-        <h2>Riwayat per habit</h2>
+        <h2>Habit history</h2>
         <div className="history-week">
           <button
             className="icon-button"
-            aria-label="Minggu riwayat sebelumnya"
+            aria-label="Previous history week"
             disabled={start <= firstWeek}
             onClick={() => setSelectedWeek(shiftDate(start, -7))}
           >
@@ -87,7 +87,7 @@ export function HabitHistory({ data, today }: { data: AppData; today: string }) 
           </span>
           <button
             className="icon-button"
-            aria-label="Minggu riwayat berikutnya"
+            aria-label="Next history week"
             disabled={start >= currentWeek}
             onClick={() => {
               const next = shiftDate(start, 7);
@@ -103,10 +103,10 @@ export function HabitHistory({ data, today }: { data: AppData; today: string }) 
           <div
             className="history-scroll"
             role="region"
-            aria-label="Gulir tabel riwayat"
+            aria-label="Scrollable habit history"
             tabIndex={0}
           >
-            <table className="history-table" aria-label="Riwayat habit per tanggal">
+            <table className="history-table" aria-label="Habit history by date">
               <colgroup>
                 <col className="history-name-col" />
                 <col span={7} />
@@ -168,7 +168,7 @@ export function HabitHistory({ data, today }: { data: AppData; today: string }) 
         </>
       ) : (
         <p className="muted history-empty">
-          Belum ada habit terjadwal atau tercatat di minggu ini.
+          No habits were scheduled or logged this week.
         </p>
       )}
     </section>

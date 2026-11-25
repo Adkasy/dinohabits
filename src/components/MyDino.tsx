@@ -13,22 +13,22 @@ export function MyDino({ xp, celebrate }: { xp: number; celebrate: boolean }) {
             Hey, I’m Dino<span className="accent-text">.</span>
           </h2>
           <p>
-            Gw tumbuh dari hal-hal kecil yang lo lakukan.
+            I grow each time you reach a habit target.
             <br />
-            Nggak buru-buru. Kita jalanin bareng aja.
+            We can take it one day at a time.
           </p>
           <div className="pet-page-badges">
             <span className="level-badge">
               <Zap size={14} />
               Level {pet.level}
             </span>
-            <span>{xp.toLocaleString("id-ID")} total XP</span>
+            <span>{xp.toLocaleString("en-GB")} total XP</span>
           </div>
           <div className="progress-track">
             <div className="progress-fill" style={{ width: `${pet.current}%` }} />
           </div>
           <p className="muted">
-            {pet.next} XP lagi ke level {pet.level + 1}
+            {pet.next} XP to level {pet.level + 1}
           </p>
         </div>
         <Dino xp={xp} celebrate={celebrate} />
@@ -36,7 +36,7 @@ export function MyDino({ xp, celebrate }: { xp: number; celebrate: boolean }) {
       <div className="section-heading growth-heading">
         <div>
           <h2>A little bigger, a little braver.</h2>
-          <p className="muted">Satu perjalanan, empat tahap pertumbuhan.</p>
+          <p className="muted">Four stages of growth.</p>
         </div>
         <Trophy size={23} className="muted" />
       </div>
@@ -46,25 +46,25 @@ export function MyDino({ xp, celebrate }: { xp: number; celebrate: boolean }) {
             name: "Little egg",
             level: 1,
             xp: 0,
-            description: "Setiap perjalanan punya awal.",
+            description: "Where it all begins.",
           },
           {
             name: "Baby dino",
             level: 2,
             xp: 100,
-            description: "Langkah kecil mulai terasa.",
+            description: "Dino has hatched.",
           },
           {
             name: "Growing dino",
             level: 5,
             xp: 400,
-            description: "Pelan-pelan jadi kebiasaan.",
+            description: "Dino is getting bigger.",
           },
           {
             name: "Mighty dino",
             level: 10,
             xp: 900,
-            description: "Lihat, lo sudah sejauh ini.",
+            description: "Dino is fully grown.",
           },
         ].map((s, i) => (
           <div
@@ -91,7 +91,7 @@ export function MyDino({ xp, celebrate }: { xp: number; celebrate: boolean }) {
         <div>
           <span className="eyebrow">LITTLE THINGS TO LOOK FORWARD TO</span>
           <h2>Dress for the journey.</h2>
-          <p className="muted">Aksesori otomatis dipakai Dino saat levelnya tercapai.</p>
+          <p className="muted">Dino wears each accessory as soon as you unlock it.</p>
         </div>
         <div className={`accessory-item ${pet.level >= 3 ? "unlocked" : ""}`}>
           <span className="accessory-art">◢</span>
@@ -112,10 +112,7 @@ export function MyDino({ xp, celebrate }: { xp: number; celebrate: boolean }) {
       </section>
       <div className="gentle-note">
         <Leaf size={20} />
-        <p>
-          Kelewat sehari? Dino tetap di sini. Level dan XP lo nggak berkurang karena hari
-          yang kosong.
-        </p>
+        <p>Missed a day? Your level and XP carry over.</p>
       </div>
     </>
   );

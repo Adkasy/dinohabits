@@ -67,7 +67,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
             <small>%</small>
           </strong>
           <span>
-            {stats.completed} dari {stats.planned} target minggu ini
+            {stats.completed} of {stats.planned} targets this week
           </span>
         </div>
         <div className="stat-card">
@@ -76,7 +76,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
             Habit check-ins
           </span>
           <strong>{completed.length}</strong>
-          <span>Target harian / sesi yang tercapai</span>
+          <span>Completed daily targets and sessions</span>
         </div>
         <div className="stat-card">
           <span className="stat-label">
@@ -84,17 +84,17 @@ export default function Insights({ data, date }: { data: AppData; date: string }
             Active days
           </span>
           <strong>{days}</strong>
-          <span>Hari dengan habit yang tercapai</span>
+          <span>Days with at least one completed target</span>
         </div>
       </div>
       <section className="card chart-card">
         <div className="section-heading">
           <div>
             <h2>Small steps, over time.</h2>
-            <p className="muted">Jumlah target habit yang tercapai per hari.</p>
+            <p className="muted">Number of habit targets reached each day.</p>
           </div>
           <SelectField
-            aria-label="Rentang chart"
+            aria-label="Chart date range"
             className="compact-select"
             value={weeks}
             onChange={(e) => setWeeks(Number(e.target.value))}
@@ -107,7 +107,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
         <div
           className="chart-wrap"
           role="img"
-          aria-label={`Chart aktivitas ${weeks * 7} hari, ${chart.reduce((n, x) => n + x.completed, 0)} habit tercapai`}
+          aria-label={`Activity over ${weeks * 7} days, ${chart.reduce((n, x) => n + x.completed, 0)} completed habits`}
         >
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <BarChart data={chart} margin={{ top: 16, right: 8, left: -25, bottom: 0 }}>
@@ -133,7 +133,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
               <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--hover)" }} />
               <Bar
                 dataKey="completed"
-                name="Habit tercapai"
+                name="Completed habits"
                 fill="var(--chart-primary)"
                 radius={[5, 5, 0, 0]}
                 maxBarSize={30}
@@ -142,25 +142,23 @@ export default function Insights({ data, date }: { data: AppData; date: string }
           </ResponsiveContainer>
         </div>
         {completed.length === 0 && (
-          <p className="chart-empty">
-            Belum ada check-in. Langkah pertama lo bakal muncul di sini.
-          </p>
+          <p className="chart-empty">Your completed habits will appear here.</p>
         )}
         <button
           className="text-button"
           onClick={() => setShowTable(!showTable)}
           aria-expanded={showTable}
         >
-          {showTable ? "Sembunyikan data" : "Lihat data chart"}
+          {showTable ? "Hide chart data" : "View chart data"}
         </button>
         {showTable && (
           <div className="table-scroll">
             <table>
-              <caption>Habit tercapai per hari</caption>
+              <caption>Completed habits by date</caption>
               <thead>
                 <tr>
-                  <th>Tanggal</th>
-                  <th>Habit tercapai</th>
+                  <th>Date</th>
+                  <th>Completed habits</th>
                 </tr>
               </thead>
               <tbody>
@@ -180,7 +178,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
         <div className="section-heading">
           <div>
             <h2>This week’s habits</h2>
-            <p className="muted">Sesuai jadwal masing-masing habit.</p>
+            <p className="muted">Progress based on each habit’s schedule.</p>
           </div>
         </div>
         <div className="habit-breakdown">
@@ -206,7 +204,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
               );
             })}
           {!data.habits.length && (
-            <p className="muted">Tambah habit pertama lo buat mulai melihat progres.</p>
+            <p className="muted">Add a habit to start tracking progress.</p>
           )}
         </div>
       </section>
@@ -215,12 +213,10 @@ export default function Insights({ data, date }: { data: AppData; date: string }
           <div className="section-heading">
             <div>
               <h2>A closer look</h2>
-              <p className="muted">
-                Jumlah yang lo catat · {config?.unit} · 14 hari terakhir.
-              </p>
+              <p className="muted">Recorded amounts · {config?.unit} · Last 14 days</p>
             </div>
             <SelectField
-              aria-label="Pilih habit untuk tren"
+              aria-label="Choose a habit to chart"
               className="compact-select"
               value={selected.id}
               onChange={(e) => setHabitId(e.target.value)}
@@ -235,7 +231,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
           <div
             className="chart-wrap small"
             role="img"
-            aria-label={`Tren ${selected.name} selama 14 hari`}
+            aria-label={`14-day trend for ${selected.name}`}
           >
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <LineChart data={trend} margin={{ top: 16, right: 12, left: 4, bottom: 8 }}>
@@ -273,7 +269,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
                 <Line
                   type="monotone"
                   dataKey="value"
-                  name="Tercatat"
+                  name="Recorded"
                   stroke="var(--chart-primary)"
                   strokeWidth={3}
                   dot={{ r: 4, fill: "var(--surface)" }}
@@ -283,7 +279,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
             </ResponsiveContainer>
           </div>
           <p className="field-hint">
-            Garis putus-putus = target. Hari tanpa catatan dibiarkan kosong.
+            The dashed line shows the target. Gaps indicate dates without a log.
           </p>
         </section>
       )}

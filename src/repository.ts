@@ -23,7 +23,7 @@ function localRepository(demo = false): Repository {
       localStorage.setItem(storageKey, JSON.stringify({ version: 1, data }));
     } catch {
       throw new Error(
-        "Penyimpanan browser penuh atau tidak diizinkan. Export backup lalu coba lagi.",
+        "Browser storage is full or disabled. Export a backup and try again.",
       );
     }
   }
@@ -35,7 +35,7 @@ function localRepository(demo = false): Repository {
         return parseBackup(JSON.stringify({ app: "DinoHabits", ...parsed }));
       } catch {
         throw new Error(
-          "Data lokal belum bisa dibaca. Data asli tetap disimpan; coba pulihkan dari backup lewat Settings.",
+          "Could not read local data. Your original records are still saved. Try restoring a backup from Settings.",
         );
       }
     }

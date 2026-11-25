@@ -251,6 +251,7 @@ svg {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  margin-bottom: 24px;
 }
 .nav-item {
   width: 100%;
@@ -294,15 +295,15 @@ svg {
   display: none;
 }
 .sidebar-note {
-  position: relative;
-  overflow: hidden;
+  flex-shrink: 0;
   background: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 22px 17px;
-  margin: 52px 5px 25px;
+  margin: auto 5px 10px;
 }
-.tiny-spark {
+.sidebar-note-icon {
+  display: block;
   color: var(--accent-strong);
   margin-bottom: 12px;
 }
@@ -320,7 +321,6 @@ svg {
   color: var(--muted);
 }
 .sidebar-footer {
-  margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -335,7 +335,7 @@ svg {
   align-items: center;
   gap: 5px;
 }
-.sidebar-utilities .theme-toggle {
+.sidebar-utilities .icon-button {
   margin-inline-start: auto;
 }
 .today-date {
@@ -377,12 +377,6 @@ svg {
 .icon-button:hover {
   background: var(--hover);
   color: var(--text);
-}
-.theme-toggle {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  width: 36px;
-  height: 36px;
 }
 .main-content {
   max-width: 1390px;
@@ -936,21 +930,6 @@ svg {
   height: 2px;
   border-radius: 50%;
   background: var(--muted);
-}
-.habit-completion {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.record-value {
-  font-size: 12px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-.record-value > span {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 500;
 }
 .complete-button {
   border: 1.5px solid var(--border);
@@ -1557,6 +1536,15 @@ th {
   padding: 12px;
   border-radius: 8px;
   background: var(--surface-alt);
+}
+.weekly-example > p + p {
+  margin-top: 1.6em;
+}
+.weekly-example-calculation {
+  margin-top: 8px;
+}
+.example-habit {
+  color: var(--accent-strong);
 }
 .companion-card {
   display: flex;
@@ -2189,9 +2177,6 @@ fieldset {
     width: 38px;
     height: 38px;
   }
-  .habit-completion {
-    gap: 6px;
-  }
   .habit-info h3 {
     font-size: 12px;
   }
@@ -2334,9 +2319,6 @@ fieldset {
   .page-heading > .button {
     margin-top: 18px;
   }
-  .sidebar-note {
-    margin-top: 40px;
-  }
   .sidebar-note p {
     font-size: 19px;
   }
@@ -2451,12 +2433,6 @@ fieldset {
     padding: 22px 0;
     gap: 13px;
   }
-  .record-value {
-    font-size: 14px;
-  }
-  .record-value > span {
-    font-size: 11px;
-  }
   .complete-button {
     width: 37px;
     height: 37px;
@@ -2554,15 +2530,8 @@ fieldset {
   }
   .mobile-nav-date {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    padding-inline: 8px 0;
-  }
-  .mobile-nav-date .theme-toggle {
-    width: 36px;
-    height: 29px;
-    border-color: transparent;
+    padding: 5px 8px 2px;
   }
   .mobile-nav-tabs {
     display: grid;
@@ -2948,15 +2917,6 @@ fieldset {
     width: 21px;
     height: 21px;
   }
-  .habit-completion {
-    gap: 7px;
-  }
-  .record-value {
-    font-size: 12px;
-  }
-  .record-value > span {
-    font-size: 10px;
-  }
   .weekly-mini {
     font-size: 8px;
   }
@@ -3069,12 +3029,6 @@ fieldset {
     width: 30px;
     height: 30px;
   }
-  .record-value {
-    font-size: 11px;
-  }
-  .habit-completion {
-    gap: 5px;
-  }
   .card-footer-note {
     font-size: 8px;
   }
@@ -3137,15 +3091,6 @@ fieldset {
 .habit-icon {
   width: 43px;
   height: 43px;
-}
-.habit-completion {
-  gap: 9px;
-}
-.record-value {
-  font-size: 14px;
-}
-.record-value > span {
-  font-size: 12px;
 }
 .weekly-mini {
   font-size: 10px;
@@ -3287,17 +3232,8 @@ fieldset {
     width: 37px;
     height: 37px;
   }
-  .habit-completion {
-    gap: 6px;
-  }
   .habit-row {
     gap: 9px;
-  }
-  .record-value {
-    font-size: 13px;
-  }
-  .record-value > span {
-    font-size: 11px;
   }
   .task-date {
     font-size: 11px;
@@ -3334,9 +3270,6 @@ fieldset {
   .habit-icon {
     width: 32px;
     height: 35px;
-  }
-  .habit-completion {
-    gap: 5px;
   }
   .task-date {
     display: none;

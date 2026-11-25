@@ -11,8 +11,8 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() {
     return this.state.failed ? (
       <main className="fatal">
-        <h1>Sebentar, ada yang nyangkut.</h1>
-        <p>Data yang sudah tersimpan tetap ada. Coba muat ulang halaman ini.</p>
+        <h1>Something went wrong.</h1>
+        <p>Your saved data is still available. Try reloading the page.</p>
         <button className="button primary" onClick={() => location.reload()}>
           Reload app
         </button>
