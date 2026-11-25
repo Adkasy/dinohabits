@@ -455,14 +455,35 @@ test("Today headings and cross-year history dates fit phone, tablet, and desktop
       await expect(heading).toHaveCSS("font-weight", titleStyle.fontWeight);
     }
     if (width <= 580) {
-      const info = page.getByRole("button", { name: "How weekly goals are calculated" });
-      const headingBox = (await weekTitle.boundingBox())!;
-      const infoBox = (await info.boundingBox())!;
-      expect(infoBox.x - headingBox.x - headingBox.width).toBeLessThanOrEqual(8);
-      await info.click();
+      const weekInfo = page.getByRole("button", {
+        name: "How weekly goals are calculated",
+      });
+      const habitInfo = page.getByRole("button", { name: "How habit tracking works" });
+      const weekTitleBox = (await weekTitle.boundingBox())!;
+      const habitTitleBox = (await habitTitle.boundingBox())!;
+      const weekInfoBox = (await weekInfo.boundingBox())!;
+      const habitInfoBox = (await habitInfo.boundingBox())!;
+      const weekGap = weekInfoBox.x - weekTitleBox.x - weekTitleBox.width;
+      const habitGap = habitInfoBox.x - habitTitleBox.x - habitTitleBox.width;
+      expect(weekGap).toBeLessThanOrEqual(8);
+      expect(habitGap).toBeCloseTo(weekGap);
+      expect(habitInfoBox.width).toBe(weekInfoBox.width);
+      await expect(habitInfo).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await weekInfo.click();
       await expect(
         page.getByRole("dialog", { name: "How weekly goals are calculated" }),
       ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await habitInfo.click();
+      await expect(
+        page.getByRole("dialog", { name: "How habit tracking works" }),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      const calendar = page.getByLabel("Choose a habit date");
+      const calendarBox = (await calendar.boundingBox())!;
+      expect(calendarBox.x).toBeGreaterThan(habitInfoBox.x + habitInfoBox.width);
+      await calendar.click();
+      await expect(page.locator(".date-picker-button input:open")).toHaveCount(1);
       await page.keyboard.press("Escape");
     }
     await page.getByRole("button", { name: "Insights", exact: true }).click();

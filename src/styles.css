@@ -2868,11 +2868,35 @@ fieldset {
     justify-content: flex-start;
     gap: 4px;
   }
-  .weekly-summary .info-button {
+  .habits-card > .section-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title info calendar"
+      "description description description";
+    gap: 0 4px;
+  }
+  .habits-card > .section-heading > div {
+    display: contents;
+  }
+  .habits-card > .section-heading h2 {
+    grid-area: title;
+  }
+  .habits-card > .section-heading .info-button {
+    grid-area: info;
+    justify-self: start;
+  }
+  .habits-card > .section-heading .date-picker-button {
+    grid-area: calendar;
+  }
+  .habits-card > .section-heading p {
+    grid-area: description;
+  }
+  :is(.weekly-summary, .habits-card) .info-button {
     background: transparent;
   }
-  .weekly-summary .info-button:focus-visible,
-  .weekly-summary .info-button:active {
+  :is(.weekly-summary, .habits-card) .info-button:focus-visible,
+  :is(.weekly-summary, .habits-card) .info-button:active {
     background: var(--accent-tint);
   }
   .weekly-summary .button-tooltip {
