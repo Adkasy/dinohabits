@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Clock3, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import {
   configOn,
   dateLabel,
@@ -16,7 +16,6 @@ import {
 const statuses = {
   complete: { label: "Completed", Icon: Check },
   missed: { label: "Not completed", Icon: X },
-  pending: { label: "Pending", Icon: Clock3 },
 };
 type Status = keyof typeof statuses;
 
@@ -26,11 +25,13 @@ function statusFor(
   today: string,
   log?: HabitLog,
 ): Status | null {
-  if (date <= today && isComplete(log)) return "complete";
-  if (date <= today && log && log.value > 0) return date === today ? "pending" : "missed";
-  if (!scheduledOn(habit, date) || configOn(habit, date).schedule === "weekly")
-    return null;
-  return date < today ? "missed" : "pending";
+  if (date > today) return null;
+  if (isComplete(log)) return "complete";
+  if (date === today) return null;
+  if (log && log.value > 0) return "missed";
+  return scheduledOn(habit, date) && configOn(habit, date).schedule !== "weekly"
+    ? "missed"
+    : null;
 }
 
 function StatusMark({ status }: { status: Status }) {

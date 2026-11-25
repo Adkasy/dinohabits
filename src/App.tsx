@@ -102,6 +102,7 @@ export function App() {
   const [recording, setRecording] = useState<Habit | null>(null);
   const [settings, setSettings] = useState(false);
   const [showWeeklyInfo, setShowWeeklyInfo] = useState(false);
+  const [showHabitInfo, setShowHabitInfo] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -227,12 +228,19 @@ export function App() {
       unit: existing?.unit ?? config.unit,
       user_id: null,
     };
-    const earned = !isComplete(existing) && isComplete(log);
+    const reachedTarget = isComplete(log);
+    const earned = !isComplete(existing) && reachedTarget;
     await mutate(() => repository.saveLog(log));
     if (earned) {
       setCelebrate(true);
       notify("+20 XP for reaching your target.");
-    } else notify("Progress saved.");
+    } else if (log.metric !== "check" && !reachedTarget) {
+      notify(
+        `Saved: ${log.value} of ${log.target} ${log.unit}. A green check appears when you reach your target.`,
+      );
+    } else {
+      notify("Progress saved.");
+    }
   }
   async function archiveHabit(habit: Habit) {
     const periods = habit.inactive_periods ?? [];
@@ -654,7 +662,7 @@ export function App() {
                       <div className="section-heading">
                         <span className="eyebrow">THIS WEEK</span>
                         <button
-                          className="icon-button weekly-info-button"
+                          className="icon-button info-button"
                           aria-label="How weekly goals are calculated"
                           aria-haspopup="dialog"
                           onClick={() => setShowWeeklyInfo(true)}
@@ -713,19 +721,29 @@ export function App() {
                                 })}
                           </p>
                         </div>
-                        <label className="date-picker-button" title="Choose a date">
-                          <CalendarDays size={18} />
-                          <input
-                            aria-label="Choose a habit date"
-                            type="date"
-                            value={selectedDate}
-                            max={currentDate}
-                            onChange={(e) => {
-                              if (e.target.value && e.target.value <= currentDate)
-                                setSelectedDate(e.target.value);
-                            }}
-                          />
-                        </label>
+                        <div className="habit-header-actions">
+                          <button
+                            className="icon-button info-button"
+                            aria-label="How habit tracking works"
+                            aria-haspopup="dialog"
+                            onClick={() => setShowHabitInfo(true)}
+                          >
+                            <Info size={19} />
+                          </button>
+                          <label className="date-picker-button" title="Choose a date">
+                            <CalendarDays size={18} />
+                            <input
+                              aria-label="Choose a habit date"
+                              type="date"
+                              value={selectedDate}
+                              max={currentDate}
+                              onChange={(e) => {
+                                if (e.target.value && e.target.value <= currentDate)
+                                  setSelectedDate(e.target.value);
+                              }}
+                            />
+                          </label>
+                        </div>
                       </div>
                       <div className="week-picker">
                         <button
@@ -1072,12 +1090,39 @@ export function App() {
           }}
         />
       )}
+      {showHabitInfo && (
+        <Modal title="How habit tracking works" onClose={() => setShowHabitInfo(false)}>
+          <div className="guide-content">
+            <p>
+              <strong className="guide-highlight">Tap +</strong> to log a quantity or
+              duration. Open it again to see or update your saved total.
+            </p>
+            <p>
+              A <strong className="guide-highlight">green check</strong> means you reached
+              the target. For a <strong>checklist habit</strong>, tap the box to mark it
+              done.
+            </p>
+            <div className="guide-example">
+              <strong>Example</strong>
+              <p>
+                Your run target is <strong>3 km</strong>. If you log <strong>2 km</strong>
+                , your progress is saved and the <strong>+</strong> stays.
+              </p>
+              <p>
+                Once your total reaches <strong>3 km</strong>, the button shows a{" "}
+                <strong className="guide-highlight">green check</strong> and you earn{" "}
+                <strong>20 XP</strong>.
+              </p>
+            </div>
+          </div>
+        </Modal>
+      )}
       {showWeeklyInfo && (
         <Modal
           title="How weekly goals are calculated"
           onClose={() => setShowWeeklyInfo(false)}
         >
-          <div className="weekly-details">
+          <div className="guide-content">
             <p className="muted">
               {dateLabel(week.start, { weekday: "long", day: "numeric", month: "long" })}
               {" – "}
@@ -1127,15 +1172,15 @@ export function App() {
               active. Flexible habits count their weekly session target, up to the number
               of active days available.
             </p>
-            <div className="weekly-example">
+            <div className="guide-example">
               <strong>Example</strong>
               <p>
-                <strong className="example-habit">Study</strong> and{" "}
-                <strong className="example-habit">Read</strong> start on Wednesday, so
+                <strong className="guide-highlight">Study</strong> and{" "}
+                <strong className="guide-highlight">Read</strong> start on Wednesday, so
                 each has <strong>5 targets</strong> through Sunday.
               </p>
               <p>
-                <strong className="example-habit">Run</strong> has a goal of{" "}
+                <strong className="guide-highlight">Run</strong> has a goal of{" "}
                 <strong>3 sessions</strong> on any day that week. If you complete each
                 habit once:
               </p>

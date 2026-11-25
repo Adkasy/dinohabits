@@ -59,13 +59,30 @@ test("habit progress persists, XP is idempotent, and task completion awards no X
   await progress.pressSequentially("5");
   await expect(progress).toHaveValue("5");
   await page.getByRole("button", { name: "Save progress", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Saved: 5 of 10 pages. A green check appears when you reach your target.",
+  );
   await expect(page.getByText("20 / 100 XP", { exact: true })).toBeVisible();
   await expect(readRow.getByText("5/10", { exact: true })).toHaveCount(0);
+  await expect(readRow.getByRole("button", { name: "Log Read" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await page.getByRole("button", { name: "Insights", exact: true }).click();
+  const readHistory = page
+    .getByRole("table", { name: "Habit history by date" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name: "Read", exact: true }) });
+  await expect(readHistory.locator("td:empty")).toHaveCount(7);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
   await page.getByRole("button", { name: "Log Read", exact: true }).click();
   await expect(progress).toHaveValue("5");
   await page.getByRole("button", { name: "Use target amount" }).click();
   await page.getByRole("button", { name: "Save progress", exact: true }).click();
   await expect(page.getByText("40 / 100 XP", { exact: true })).toBeVisible();
+  await expect(
+    readRow.getByRole("button", { name: "Edit progress for Read" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(readRow.getByText("10/10", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Edit progress for Read", exact: true }).click();
   await page.getByLabel("Recorded amount").fill("20");
@@ -193,6 +210,16 @@ test("archive preserves XP, theme survives reload, and screens fit phone/tablet/
       ).toBe(true);
     }
   }
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  const habitHelp = page.getByRole("button", { name: "How habit tracking works" });
+  await habitHelp.focus();
+  await page.keyboard.press("Enter");
+  const help = page.getByRole("dialog", { name: "How habit tracking works" });
+  await expect(help.getByText("2 km", { exact: true })).toBeVisible();
+  await expect(help.getByText("20 XP", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Choose a habit date")).not.toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(habitHelp).toBeFocused();
   await switchTheme(page, "light");
   expect(errors).toEqual([]);
 });
@@ -266,10 +293,8 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
   const studyRow = table
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader", { name: study.name, exact: true }) });
-  await expect(studyRow.locator("td:empty")).toHaveCount(2);
-  await expect(studyRow.getByRole("cell", { name: "Pending", exact: true })).toHaveCount(
-    4,
-  );
+  await expect(studyRow.locator("td:empty")).toHaveCount(6);
+  await expect(page.getByText("Pending", { exact: true })).toHaveCount(0);
   await expect(
     studyRow.getByRole("cell", { name: "Completed (30/30 minutes)" }),
   ).toBeVisible();
