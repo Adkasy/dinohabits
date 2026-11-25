@@ -1,5 +1,64 @@
-import { petProgress } from "../domain";
 import { useId } from "react";
+import baby from "../assets/dino/baby.webp";
+import babyScarf from "../assets/dino/baby-scarf.webp";
+import egg from "../assets/dino/egg.webp";
+import growing from "../assets/dino/growing.webp";
+import growingCap from "../assets/dino/growing-cap.webp";
+import mighty from "../assets/dino/mighty.webp";
+import { petProgress } from "../domain";
+
+type DinoSprite = {
+  src: string;
+  width: number;
+  height: number;
+  displayHeight: number;
+  eye: { x: number; y: number; width: number; height: number; lid: string };
+};
+
+const stageSprites: readonly DinoSprite[] = [
+  {
+    src: egg,
+    width: 284,
+    height: 381,
+    displayHeight: 175,
+    eye: { x: 144, y: 78, width: 51, height: 47, lid: "#acb324" },
+  },
+  {
+    src: baby,
+    width: 320,
+    height: 339,
+    displayHeight: 180,
+    eye: { x: 202, y: 44, width: 54, height: 51, lid: "#adb625" },
+  },
+  {
+    src: growing,
+    width: 337,
+    height: 431,
+    displayHeight: 202,
+    eye: { x: 236, y: 35, width: 46, height: 43, lid: "#aeb622" },
+  },
+  {
+    src: mighty,
+    width: 531,
+    height: 540,
+    displayHeight: 218,
+    eye: { x: 390, y: 72, width: 36, height: 33, lid: "#b4c52c" },
+  },
+];
+const scarfSprite: DinoSprite = {
+  ...stageSprites[1],
+  src: babyScarf,
+  width: 315,
+  eye: { x: 201, y: 44, width: 54, height: 51, lid: "#adb625" },
+};
+const capSprite: DinoSprite = {
+  ...stageSprites[2],
+  src: growingCap,
+  width: 338,
+  height: 448,
+  displayHeight: 208,
+  eye: { x: 237, y: 55, width: 46, height: 40, lid: "#acb523" },
+};
 
 export function Dino({
   xp,
@@ -12,6 +71,17 @@ export function Dino({
 }) {
   const { stage, level } = petProgress(xp);
   const uid = useId();
+  const sprite =
+    stage === 1 && level >= 3
+      ? scarfSprite
+      : stage === 2 && level >= 7
+        ? capSprite
+        : stageSprites[stage];
+  const { eye } = sprite;
+  const scale = sprite.displayHeight / sprite.height;
+  const spriteX = 220 - (sprite.width * scale) / 2;
+  const spriteY = 250 - sprite.displayHeight;
+
   return (
     <div
       className={`dino-scene ${celebrate ? "celebrating" : ""} ${compact ? "compact" : ""}`}
@@ -22,10 +92,6 @@ export function Dino({
         aria-label={`${stage === 0 ? "Dino peeking out of an egg" : "A growing green dinosaur"}, level ${level}`}
       >
         <defs>
-          <linearGradient id={`body-${uid}`} x1="0" y1="0" x2=".8" y2="1">
-            <stop stopColor="var(--dino-light)" />
-            <stop offset="1" stopColor="var(--dino-body)" />
-          </linearGradient>
           <pattern
             id={`dots-${uid}`}
             width="16"
@@ -45,123 +111,29 @@ export function Dino({
           <path d="M308 52v12m-6-6h12M81 157v9m-5-4h10" />
         </g>
         <g className="dino-character">
-          {stage > 0 && (
-            <>
-              <path
-                d="M164 203c-28 5-43-12-49-39 28 20 38 5 55 0Z"
-                fill="var(--dino-body)"
-                stroke="var(--dino-outline)"
-                strokeWidth="3"
-              />
-              <path
-                d="m163 142-12-7 13-12m9-8-6-14 17 1m8-8 1-15 14 9"
-                fill="var(--dino-spike)"
-                stroke="var(--dino-outline)"
-                strokeWidth="3"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M168 132c-12 19-22 41-18 68 3 17 13 28 24 31v14h29v-21h31v21h28v-20c16-9 19-26 12-44l-19-39Z"
-                fill={`url(#body-${uid})`}
-                stroke="var(--dino-outline)"
-                strokeWidth="3"
-                strokeLinejoin="round"
-              />
-              <ellipse cx="220" cy="193" rx="28" ry="32" fill="var(--dino-belly)" />
-              <path
-                d="m242 172 15 13 13-2M176 245h27m32 0h26"
-                fill="none"
-                stroke="var(--dino-outline)"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-              <path
-                d="M181 189h-9m13 11h-8m-2-24h-6"
-                stroke="var(--dino-spike)"
-                strokeWidth="5"
-                strokeLinecap="round"
-              />
-            </>
-          )}
-          <g
-            transform={
-              stage === 0
-                ? "translate(0 40)"
-                : stage === 3
-                  ? "translate(-8 -8) scale(1.04)"
-                  : ""
-            }
-          >
-            <path
-              d="M171 145v-39c0-31 18-49 48-49 26 0 43 13 46 35h15c17 0 27 11 27 27v22c0 16-12 25-29 25h-66c-26 0-41-8-41-21Z"
-              fill={`url(#body-${uid})`}
-              stroke="var(--dino-outline)"
-              strokeWidth="3"
-            />
-            <path
-              d="M277 129h8"
-              stroke="var(--dino-outline)"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <ellipse
-              className="dino-eye"
-              cx="245"
-              cy="102"
-              rx="6"
-              ry="8"
-              fill="var(--dino-outline)"
-            />
-            <circle cx="247" cy="99" r="2" fill="#fff" />
-            <circle cx="273" cy="109" r="2.5" fill="var(--dino-outline)" />
-            <ellipse cx="242" cy="126" rx="10" ry="6" fill="var(--dino-cheek)" />
-            <path
-              d="M269 144q8 8 16 0"
-              fill="none"
-              stroke="var(--dino-outline)"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <path d="m177 84 10-14 8 12" fill="var(--dino-spike)" />
-            {level >= 7 && (
-              <g fill="var(--accessory)">
-                <path
-                  d="M184 77c3-30 66-30 71 0Z"
-                  stroke="var(--dino-outline)"
-                  strokeWidth="3"
-                />
-                <path
-                  d="M177 77h92"
-                  stroke="var(--dino-outline)"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                />
+          <g transform={`translate(${spriteX} ${spriteY}) scale(${scale})`}>
+            <image href={sprite.src} width={sprite.width} height={sprite.height} />
+            {!compact && (
+              <g
+                transform={`translate(${eye.x} ${eye.y}) scale(${eye.width / 54} ${eye.height / 50})`}
+                aria-hidden="true"
+              >
+                <g className="dino-blink">
+                  <path
+                    d="M0 26C0 10 12 0 26 0S50 10 53 26L54 38C45 52 18 55 6 42C2 38 0 32 0 26Z"
+                    fill={eye.lid}
+                  />
+                  <path
+                    d="M7 25Q24 38 45 23"
+                    fill="none"
+                    stroke="#3f4819"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                  />
+                </g>
               </g>
             )}
           </g>
-          {stage === 0 && (
-            <g stroke="var(--dino-outline)" strokeWidth="3" strokeLinejoin="round">
-              <path
-                d="m158 174 19 16 17-21 21 20 17-20 20 17 19-16 17 13c12 42-1 65-62 65-52 0-76-20-68-74Z"
-                fill="var(--egg)"
-              />
-              <path d="m182 211 10-5 6 12-10 5Z" fill="var(--egg-spot)" stroke="none" />
-              <ellipse
-                cx="248"
-                cy="224"
-                rx="10"
-                ry="7"
-                fill="var(--egg-spot)"
-                stroke="none"
-              />
-            </g>
-          )}
-          {level >= 3 && stage > 0 && (
-            <g fill="var(--accessory)" stroke="var(--dino-outline)" strokeWidth="2.5">
-              <path d="m180 158 66 8-12 14-56-10Z" />
-              <path d="m194 172 10 26 16-20Z" />
-            </g>
-          )}
         </g>
         <g className="celebration-sparks" fill="var(--accent)">
           <path d="m100 110 6-12 6 12-6 12Zm230 55 7-13 7 13-7 13Z" />

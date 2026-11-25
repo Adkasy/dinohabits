@@ -44,15 +44,6 @@
   --scene-dot: #bdcca8;
   --scene-shadow: #d5dfc4;
   --scene-line: #99af7f;
-  --dino-light: #c0e970;
-  --dino-body: #91bd4d;
-  --dino-outline: #3d5929;
-  --dino-spike: #6f943d;
-  --dino-belly: #d9edac;
-  --dino-cheek: #d5ac7e;
-  --egg: #fcf6dc;
-  --egg-spot: #e7dbae;
-  --accessory: #d68a60;
   --shadow: 0 4px 24px #1b301006;
   --danger: #b54e4e;
   --danger-bg: #fff0ef;
@@ -95,15 +86,6 @@
   --scene-dot: #4f653d;
   --scene-shadow: #202e1c;
   --scene-line: #81996b;
-  --dino-light: #c6ed7f;
-  --dino-body: #a3cf61;
-  --dino-outline: #334d25;
-  --dino-spike: #709843;
-  --dino-belly: #d8edb5;
-  --dino-cheek: #dbb98c;
-  --egg: #e6dfc4;
-  --egg-spot: #c7b990;
-  --accessory: #e6a17b;
   --shadow: 0 4px 24px #00000008;
   --danger: #f2a8a1;
   --danger-bg: #432a28;
@@ -677,9 +659,12 @@ svg {
   transform-origin: 50% 85%;
   animation: breathe 4s ease-in-out infinite;
 }
-.dino-eye {
-  transform-origin: 245px 102px;
-  animation: blink 7s infinite;
+.dino-scene.compact .dino-character {
+  animation: none;
+}
+.dino-blink {
+  opacity: 0;
+  animation: blink 7s step-end infinite;
 }
 .celebration-sparks {
   opacity: 0;
@@ -2153,13 +2138,12 @@ fieldset {
 }
 @keyframes blink {
   0%,
-  43%,
-  47%,
+  48%,
   100% {
-    transform: scaleY(1);
+    opacity: 0;
   }
   45% {
-    transform: scaleY(0.1);
+    opacity: 1;
   }
 }
 @keyframes dino-hop {
