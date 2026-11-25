@@ -1,7 +1,33 @@
 export type Metric = "check" | "count" | "duration";
 export type Schedule = "daily" | "days" | "weekly";
-export type HabitIcon = "learn" | "run" | "book" | "water" | "health" | "focus";
-export type Color = "lime" | "blue" | "orange" | "purple";
+export const HABIT_ICON_IDS = [
+  "learn",
+  "run",
+  "book",
+  "water",
+  "health",
+  "focus",
+  "workout",
+  "sleep",
+  "write",
+  "mindful",
+  "food",
+  "content",
+  "music",
+  "sun",
+] as const;
+export const HABIT_COLORS = [
+  "lime",
+  "blue",
+  "orange",
+  "purple",
+  "teal",
+  "pink",
+  "red",
+  "gold",
+] as const;
+export type HabitIcon = (typeof HABIT_ICON_IDS)[number];
+export type Color = (typeof HABIT_COLORS)[number];
 export interface HabitConfig {
   name: string;
   icon: HabitIcon;

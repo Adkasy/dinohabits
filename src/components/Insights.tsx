@@ -10,7 +10,9 @@ import {
   LineChart,
   Line,
 } from "recharts";
-import { Activity, CircleCheck, TrendingUp, CalendarDays } from "lucide-react";
+import { Activity, CircleCheck, TrendingUp } from "lucide-react";
+import { HabitHistory } from "./HabitHistory";
+import { SelectField } from "./SelectField";
 import {
   configOn,
   dateLabel,
@@ -35,7 +37,6 @@ export default function Insights({ data, date }: { data: AppData; date: string }
   }));
   const completed = data.logs.filter(isComplete);
   const days = new Set(completed.map((l) => l.date)).size;
-  const heatDates = dateRange(shiftDate(weekStart(date), -77), 84);
   const selected = data.habits.find((h) => h.id === habitId) ?? data.habits[0];
   const config = selected ? configOn(selected, date) : null;
   const trend = dateRange(shiftDate(date, -13), 14).map((d) => {
@@ -92,7 +93,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
             <h2>Small steps, over time.</h2>
             <p className="muted">Jumlah target habit yang tercapai per hari.</p>
           </div>
-          <select
+          <SelectField
             aria-label="Rentang chart"
             className="compact-select"
             value={weeks}
@@ -101,7 +102,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
             <option value={1}>7 days</option>
             <option value={4}>28 days</option>
             <option value={12}>84 days</option>
-          </select>
+          </SelectField>
         </div>
         <div
           className="chart-wrap"
@@ -174,79 +175,41 @@ export default function Insights({ data, date }: { data: AppData; date: string }
           </div>
         )}
       </section>
-      <div className="insights-bottom">
-        <section className="card heatmap-card">
-          <div className="section-heading">
-            <div>
-              <h2>Your consistency garden</h2>
-              <p className="muted">Satu kotak, satu hari. Setiap usaha punya tempat.</p>
-            </div>
-            <CalendarDays size={20} className="muted" />
+      <HabitHistory data={data} today={date} />
+      <section className="card chart-card">
+        <div className="section-heading">
+          <div>
+            <h2>This week’s habits</h2>
+            <p className="muted">Sesuai jadwal masing-masing habit.</p>
           </div>
-          <div className="heatmap-scroll">
-            <div className="heatmap" role="img" aria-label="Kalender aktivitas 12 minggu">
-              {heatDates.map((d) => {
-                const count = data.logs.filter(
-                  (l) => l.date === d && isComplete(l),
-                ).length;
-                return (
-                  <div
-                    key={d}
-                    className={`heat-cell heat-${d > date ? "future" : Math.min(count, 3)}`}
-                    title={`${dateLabel(d)}: ${d > date ? "belum dimulai" : `${count} habit tercapai`}`}
-                  />
-                );
-              })}
-            </div>
-          </div>
-          <div className="heatmap-legend">
-            <span>
-              {dateLabel(heatDates[0], { day: "numeric", month: "short" })} –{" "}
-              {dateLabel(heatDates[83], { day: "numeric", month: "short" })}
-            </span>
-            <span>
-              Less <i className="heat-cell heat-0" />
-              <i className="heat-cell heat-1" />
-              <i className="heat-cell heat-2" />
-              <i className="heat-cell heat-3" /> More
-            </span>
-          </div>
-        </section>
-        <section className="card">
-          <div className="section-heading">
-            <div>
-              <h2>This week’s habits</h2>
-              <p className="muted">Sesuai jadwal masing-masing habit.</p>
-            </div>
-          </div>
-          <div className="habit-breakdown">
-            {data.habits
-              .filter((h) => !h.archived_on || h.archived_on >= weekStart(date))
-              .map((h) => {
-                const s = weeklyStats({ ...data, habits: [h] }, date);
-                return (
-                  <div key={h.id}>
-                    <div className="breakdown-label">
-                      <span>{h.name}</span>
-                      <strong>
-                        {s.completed}/{s.planned}
-                      </strong>
-                    </div>
-                    <div className="progress-track">
-                      <div
-                        className={`progress-fill fill-${h.color}`}
-                        style={{ width: `${s.percent}%` }}
-                      />
-                    </div>
+        </div>
+        <div className="habit-breakdown">
+          {data.habits
+            .filter((h) => !h.archived_on || h.archived_on >= weekStart(date))
+            .map((h) => {
+              const s = weeklyStats({ ...data, habits: [h] }, date);
+              return (
+                <div key={h.id}>
+                  <div className="breakdown-label">
+                    <span>{h.name}</span>
+                    <strong>
+                      {s.completed}/{s.planned}
+                    </strong>
                   </div>
-                );
-              })}
-            {!data.habits.length && (
-              <p className="muted">Tambah habit pertama lo buat mulai melihat progres.</p>
-            )}
-          </div>
-        </section>
-      </div>
+                  <div className="progress-track">
+                    <div
+                      className={`progress-fill fill-${h.color}`}
+                      style={{ width: `${s.percent}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          {!data.habits.length && (
+            <p className="muted">Tambah habit pertama lo buat mulai melihat progres.</p>
+          )}
+        </div>
+      </section>
       {selected && (
         <section className="card chart-card">
           <div className="section-heading">
@@ -256,7 +219,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
                 Jumlah yang lo catat · {config?.unit} · 14 hari terakhir.
               </p>
             </div>
-            <select
+            <SelectField
               aria-label="Pilih habit untuk tren"
               className="compact-select"
               value={selected.id}
@@ -267,7 +230,7 @@ export default function Insights({ data, date }: { data: AppData; date: string }
                   {h.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div
             className="chart-wrap small"
