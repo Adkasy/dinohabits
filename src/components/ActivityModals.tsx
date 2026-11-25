@@ -20,7 +20,7 @@ export function RecordModal({
   const config = configOn(habit, date),
     target = log?.target ?? config.target,
     unit = log?.unit ?? config.unit;
-  const [value, setValue] = useState(log?.value ?? 0),
+  const [value, setValue] = useState(log?.value ? String(log.value) : ""),
     [error, setError] = useState("");
   return (
     <Modal title={`Catat ${config.name}`} onClose={onClose}>
@@ -30,7 +30,8 @@ export function RecordModal({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void onSave(value)
+          if (value === "") return;
+          void onSave(Number(value))
             .then(onClose)
             .catch(() => setError("Belum tersimpan. Isi angka valid lalu coba lagi."));
         }}
@@ -44,8 +45,9 @@ export function RecordModal({
             max="100000"
             step="any"
             required
+            placeholder="0"
             value={value}
-            onChange={(e) => setValue(Number(e.target.value))}
+            onChange={(e) => setValue(e.target.value)}
           />
         </label>
         <p className="field-hint">
@@ -55,11 +57,11 @@ export function RecordModal({
           <button
             className="button secondary small"
             type="button"
-            onClick={() => setValue(target)}
+            onClick={() => setValue(String(target))}
           >
             Isi sesuai target
           </button>
-          <button className="text-button" type="button" onClick={() => setValue(0)}>
+          <button className="text-button" type="button" onClick={() => setValue("0")}>
             Reset ke 0
           </button>
         </div>

@@ -531,7 +531,6 @@ export function App() {
             <br />
             Cukup mulai lagi.
           </span>
-          <div className="note-decoration">✳</div>
         </div>
         <div className="sidebar-footer">
           <span
@@ -556,13 +555,14 @@ export function App() {
             <span>Your personal growth space</span>
           </div>
           <div className="topbar-actions">
-            <span className="today-date">
+            <time className="today-date" dateTime={currentDate}>
               {dateLabel(currentDate, {
-                weekday: "short",
+                weekday: "long",
                 day: "numeric",
-                month: "short",
+                month: "long",
+                year: "numeric",
               })}
-            </span>
+            </time>
             <button
               className="icon-button theme-toggle"
               aria-label={
@@ -708,10 +708,12 @@ export function App() {
                         </div>
                       </div>
                       <p>
-                        <strong>{weekly.completed}</strong> of {weekly.planned} habit
-                        targets
+                        <strong>{weekly.completed}</strong> dari {weekly.planned} target
+                        habit
                       </p>
-                      <span className="muted">Pelan-pelan juga tetap maju.</span>
+                      <span className="muted weekly-explanation">
+                        Total jadwal Senin–Minggu, termasuk hari yang belum lewat.
+                      </span>
                       <button className="text-button" onClick={() => setPage("insights")}>
                         View insights <ArrowUpRight size={15} />
                       </button>

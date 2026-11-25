@@ -1,4 +1,12 @@
-import { validHabit, type AppData, type HabitConfig } from "./domain";
+import {
+  HABIT_COLORS,
+  HABIT_ICON_IDS,
+  validHabit,
+  type AppData,
+  type Color,
+  type HabitConfig,
+  type HabitIcon,
+} from "./domain";
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -15,8 +23,8 @@ function config(v: unknown): v is HabitConfig {
   if (!isObject(v)) return false;
   return (
     text(v.name, 80) &&
-    ["learn", "run", "book", "water", "health", "focus"].includes(v.icon as string) &&
-    ["lime", "blue", "orange", "purple"].includes(v.color as string) &&
+    HABIT_ICON_IDS.includes(v.icon as HabitIcon) &&
+    HABIT_COLORS.includes(v.color as Color) &&
     ["check", "count", "duration"].includes(v.metric as string) &&
     ["daily", "days", "weekly"].includes(v.schedule as string) &&
     typeof v.unit === "string" &&

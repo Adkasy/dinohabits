@@ -16,7 +16,7 @@ The interface mixes familiar English navigation with casual Indonesian copy. Lig
 - Add daily tasks, edit their dates, complete them, and quickly delete overdue tasks with an undo action. Future tasks stay reachable in Upcoming.
 - Earn 20 XP for each completed daily habit goal or session; each 100 XP unlocks another level. Tasks do not award XP.
 - Grow Dino through egg, baby, growing, and mighty stages, with a scarf and explorer cap unlocked along the way.
-- Explore 7/28/84-day activity charts, a 12-week activity calendar, weekly habit goals, and individual 14-day trends.
+- Explore 7/28/84-day activity charts, weekly habit goals, per-habit history by date, and individual 14-day trends.
 - Export and import a validated JSON backup.
 - Try an isolated sample workspace with `?demo=1`, without changing your real records.
 

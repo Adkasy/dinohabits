@@ -9,17 +9,27 @@ import {
   Check,
   Clock3,
   Hash,
+  Dumbbell,
+  Moon,
+  PenLine,
+  Flower2,
+  Utensils,
+  Camera,
+  Music,
+  Sun,
 } from "lucide-react";
 import {
   configOn,
+  HABIT_COLORS,
+  HABIT_ICON_IDS,
   today,
   validHabit,
   type Habit,
   type HabitConfig,
   type HabitIcon,
-  type Color,
 } from "../domain";
 import { Modal } from "./Modal";
+import { SelectField } from "./SelectField";
 
 export const HABIT_ICONS = {
   learn: GraduationCap,
@@ -28,6 +38,35 @@ export const HABIT_ICONS = {
   water: Droplets,
   health: Heart,
   focus: Focus,
+  workout: Dumbbell,
+  sleep: Moon,
+  write: PenLine,
+  mindful: Flower2,
+  food: Utensils,
+  content: Camera,
+  music: Music,
+  sun: Sun,
+};
+const iconLabels: Record<HabitIcon, string> = {
+  learn: "Belajar",
+  run: "Lari",
+  book: "Baca",
+  water: "Minum",
+  health: "Kesehatan",
+  focus: "Fokus",
+  workout: "Olahraga",
+  sleep: "Tidur",
+  write: "Menulis",
+  mindful: "Meditasi",
+  food: "Makan",
+  content: "Konten",
+  music: "Musik",
+  sun: "Pagi",
+};
+const metricExample: Record<HabitConfig["metric"], string> = {
+  check: "Contoh: centang setelah merapikan tempat tidur.",
+  count: "Contoh: baca 10 halaman, lari 3 km, atau minum 8 gelas.",
+  duration: "Contoh: belajar 30 menit atau meditasi 10 menit.",
 };
 const defaultConfig: HabitConfig = {
   name: "",
@@ -96,28 +135,33 @@ export function HabitForm({
           <div className="field">
             Pilih ikon
             <div className="option-row">
-              {Object.entries(HABIT_ICONS).map(([id, Icon]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-label={`Ikon ${id}`}
-                  aria-pressed={value.icon === id}
-                  className={`choice icon-choice ${value.icon === id ? "selected" : ""}`}
-                  onClick={() => update("icon", id as HabitIcon)}
-                >
-                  <Icon size={21} />
-                </button>
-              ))}
+              {HABIT_ICON_IDS.map((id) => {
+                const Icon = HABIT_ICONS[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-label={`Ikon ${iconLabels[id]}`}
+                    title={iconLabels[id]}
+                    aria-pressed={value.icon === id}
+                    className={`choice icon-choice ${value.icon === id ? "selected" : ""}`}
+                    onClick={() => update("icon", id)}
+                  >
+                    <Icon size={21} />
+                  </button>
+                );
+              })}
             </div>
           </div>
           <div className="field">
             Warna
             <div className="option-row">
-              {(["lime", "blue", "orange", "purple"] as Color[]).map((color) => (
+              {HABIT_COLORS.map((color) => (
                 <button
                   type="button"
                   key={color}
                   aria-label={`Warna ${color}`}
+                  title={color}
                   aria-pressed={value.color === color}
                   className={`color-choice tone-${color}`}
                   onClick={() => update("color", color)}
@@ -129,7 +173,8 @@ export function HabitForm({
           </div>
           <label className="field">
             Cara mencatat
-            <select
+            <SelectField
+              aria-describedby="habit-metric-example"
               value={value.metric}
               onChange={(e) => {
                 const metric = e.target.value as HabitConfig["metric"];
@@ -146,11 +191,14 @@ export function HabitForm({
                 }));
               }}
             >
-              <option value="check">Checklist — sudah / belum</option>
-              <option value="count">Jumlah — halaman, km, gelas, dll.</option>
-              <option value="duration">Durasi — menit</option>
-            </select>
+              <option value="check">Checklist</option>
+              <option value="count">Jumlah</option>
+              <option value="duration">Durasi</option>
+            </SelectField>
           </label>
+          <p className="field-hint metric-example" id="habit-metric-example">
+            {metricExample[value.metric]}
+          </p>
           {value.metric !== "check" && (
             <div className="form-grid">
               <label className="field">
@@ -179,7 +227,7 @@ export function HabitForm({
           )}
           <label className="field">
             Jadwal
-            <select
+            <SelectField
               value={value.schedule}
               onChange={(e) =>
                 update("schedule", e.target.value as HabitConfig["schedule"])
@@ -188,7 +236,7 @@ export function HabitForm({
               <option value="daily">Setiap hari</option>
               <option value="days">Hari tertentu</option>
               <option value="weekly">Beberapa kali seminggu</option>
-            </select>
+            </SelectField>
           </label>
           {value.schedule === "days" && (
             <div className="option-row day-choices">
