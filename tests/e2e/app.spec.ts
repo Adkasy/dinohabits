@@ -3,10 +3,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { createStarterData, today, shiftDate } from "../../src/domain";
 
 async function switchTheme(page: Page, theme: "light" | "dark") {
-  const control = page.getByRole("button", { name: `Switch to ${theme} theme` });
+  const control = page.getByRole("switch", { name: "Dark mode" });
   await expect(control).toHaveCount(0);
   await page.getByRole("button", { name: "Open settings" }).click();
-  await control.click();
+  await control.press("Space");
+  if (theme === "dark") await expect(control).toBeChecked();
+  else await expect(control).not.toBeChecked();
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await page.keyboard.press("Escape");
 }
@@ -136,6 +138,7 @@ test("backup export/import restores data and demo stays isolated", async ({ page
     page.getByRole("heading", { name: "Study something new", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Open settings", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reset demo" })).toHaveCount(0);
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup", exact: true }).click();
   const download = await downloadPromise;
@@ -149,11 +152,94 @@ test("backup export/import restores data and demo stays isolated", async ({ page
   ).toBeVisible();
   await page.goto("/?demo=1");
   await expect(page.getByText(/Demo mode/)).toBeVisible();
+  await switchTheme(page, "dark");
+  await page.getByLabel("New task", { exact: true }).fill("Only in the demo");
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await page.getByRole("button", { name: "Open settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Your space, your settings" });
+  await settings.getByRole("button", { name: "Reset demo" }).click();
+  const reset = page.getByRole("dialog", { name: "Reset the demo?" });
+  await reset.getByRole("button", { name: "Cancel" }).click();
+  await expect(settings).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Edit task Only in the demo" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open settings", exact: true }).click();
+  await settings.getByRole("button", { name: "Reset demo" }).click();
+  await reset.getByRole("button", { name: "Reset demo" }).click();
+  await expect(page.getByRole("status")).toHaveText(/Demo reset to sample data/);
+  await expect(
+    page.getByRole("button", { name: "Edit task Only in the demo" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Edit task Outline this week/ }),
+  ).toBeVisible();
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByText("0 / 100 XP", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Study something new", exact: true }),
   ).toBeVisible();
+});
+
+test("habit actions explain themselves and permanent deletion removes check-ins", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add 3 example habits" }).click();
+  for (const habit of ["Study something new", "Read a book"]) {
+    await page.getByRole("button", { name: `Log ${habit}`, exact: true }).click();
+    await page.getByRole("button", { name: "Use target amount" }).click();
+    await page.getByRole("button", { name: "Save progress" }).click();
+  }
+  await expect(page.getByText("40 / 100 XP", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Habits", exact: true }).click();
+  const edit = page.getByRole("button", { name: "Edit Read a book", exact: true });
+  await edit.hover();
+  await expect(edit.getByText("Edit habit", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(edit.getByText("Edit habit", { exact: true })).toBeHidden();
+  await edit.press("Tab");
+  const archive = page.getByRole("button", { name: "Archive Read a book", exact: true });
+  await expect(archive).toBeFocused();
+  await expect(archive.getByText("Archive habit", { exact: true })).toBeVisible();
+
+  const confirmation = page.getByRole("dialog", { name: "Delete this habit?" });
+  const deleteActive = page.getByRole("button", {
+    name: "Delete Study something new",
+    exact: true,
+  });
+  await deleteActive.click();
+  await expect(confirmation).toContainText("Study something new");
+  await expect(confirmation).toContainText("XP will be recalculated");
+  await confirmation.getByRole("button", { name: "Cancel" }).click();
+  await expect(deleteActive).toBeVisible();
+
+  const otherTab = await page.context().newPage();
+  await otherTab.goto("/");
+  await otherTab
+    .getByRole("button", { name: "Edit progress for Study something new" })
+    .click();
+  for (const habit of ["Study something new", "Read a book"]) {
+    if (habit === "Read a book") {
+      await archive.click();
+      await page.getByRole("button", { name: /Archived/ }).click();
+    }
+    await page.getByRole("button", { name: `Delete ${habit}`, exact: true }).click();
+    await confirmation.getByRole("button", { name: "Delete habit" }).click();
+    await expect(confirmation).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: habit, exact: true })).toHaveCount(0);
+  }
+  await otherTab.getByRole("button", { name: "Save progress" }).click();
+  await expect(otherTab.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await otherTab.close();
+  await page.reload();
+  await expect(page.getByText("0 / 100 XP", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Insights", exact: true }).click();
+  const history = page.getByRole("table", { name: "Habit history by date" });
+  await expect(history.getByRole("rowheader", { name: "Morning run" })).toBeVisible();
+  await expect(history.getByRole("rowheader", { name: "Read a book" })).toHaveCount(0);
 });
 
 test("archive preserves XP, theme survives reload, and screens fit phone/tablet/desktop", async ({
@@ -352,8 +438,20 @@ test("weekly goals explain their total and history distinguishes gaps from flexi
 
 test("future tasks remain reachable and editable", async ({ page }) => {
   await page.goto("/");
+  const dateInput = page.getByLabel("New task date");
+  const dateRow = page.locator(".task-add-date");
+  await dateInput.evaluate((input: HTMLInputElement) => {
+    input.showPicker = () => {
+      input.dataset.pickerCalls = String(Number(input.dataset.pickerCalls ?? 0) + 1);
+    };
+  });
+  await dateRow.click({ position: { x: 10, y: 10 } });
+  await expect(dateInput).toHaveAttribute("data-picker-calls", "1");
+  await expect(dateInput).toBeFocused();
+  await dateInput.click({ position: { x: 7, y: 8 } });
+  await expect(dateInput).toHaveAttribute("data-picker-calls", "2");
   await page.getByLabel("New task", { exact: true }).fill("Film tomorrow");
-  await page.getByLabel("New task date").fill(shiftDate(today(), 1));
+  await dateInput.fill(shiftDate(today(), 1));
   await page.getByRole("button", { name: "Add task", exact: true }).click();
   await page.getByText("Upcoming (1)", { exact: true }).click();
   await expect(
@@ -374,6 +472,12 @@ test("key views and dialogs meet automated accessibility checks", async ({ page 
   await page.goto("/?demo=1");
   for (const theme of ["light", "dark"]) {
     if (theme === "dark") await switchTheme(page, "dark");
+    await page.getByRole("button", { name: "Open settings" }).click();
+    const settings = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(settings.violations, `${theme} Settings`).toEqual([]);
+    await page.keyboard.press("Escape");
     for (const name of ["Today", "Habits", "Insights", "My Dino"]) {
       await page
         .getByRole("button", {

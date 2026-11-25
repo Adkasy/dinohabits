@@ -207,6 +207,7 @@ svg {
   transform: none;
 }
 .sidebar {
+  --footer-spacing: 12px;
   position: fixed;
   left: 0;
   top: 0;
@@ -300,7 +301,7 @@ svg {
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 22px 17px;
-  margin: auto 5px 10px;
+  margin: auto 5px var(--footer-spacing);
 }
 .sidebar-note-icon {
   display: block;
@@ -324,7 +325,7 @@ svg {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 15px 2px 0;
+  padding: var(--footer-spacing) 2px 0;
   border-top: 1px solid var(--border);
   font-size: 10px;
   font-weight: 600;
@@ -377,6 +378,55 @@ svg {
 .icon-button:hover {
   background: var(--hover);
   color: var(--text);
+}
+.has-tooltip {
+  position: relative;
+}
+.button-tooltip {
+  position: absolute;
+  z-index: 5;
+  inset-block-end: calc(100% + 4px);
+  inset-inline-end: 0;
+  width: max-content;
+  max-width: 160px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: start;
+  visibility: hidden;
+}
+.button-tooltip[data-align="start"] {
+  inset-inline: 0 auto;
+}
+.button-tooltip::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 4px;
+}
+.has-tooltip:enabled:focus-visible > .button-tooltip {
+  visibility: visible;
+}
+@media (hover: hover) {
+  .has-tooltip:enabled:hover > .button-tooltip {
+    visibility: visible;
+    transition: visibility 0s 250ms;
+  }
+}
+.habit-header-actions .button-tooltip {
+  inset-block: calc(100% + 4px) auto;
+}
+.habit-header-actions .button-tooltip::after {
+  inset: auto 0 100%;
+}
+.delete-habit-button:hover,
+.delete-habit-button:focus-visible {
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 .main-content {
   max-width: 1390px;
@@ -442,6 +492,19 @@ svg {
 }
 .button.secondary:hover {
   background: var(--hover);
+}
+.button.destructive,
+.confirmation-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.button.destructive {
+  border-color: var(--danger);
+}
+.confirmation-error {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
 }
 .button.small {
   min-height: 34px;
@@ -1039,6 +1102,10 @@ svg {
   padding: 6px 1px 2px;
   font-size: 9px;
   color: var(--muted);
+}
+.task-add-date:has(input:enabled),
+.task-add-date input:enabled {
+  cursor: pointer;
 }
 .task-add-date input {
   background: transparent;
@@ -1920,6 +1987,57 @@ fieldset {
   font-size: 11px;
   margin-top: 5px;
 }
+.theme-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.theme-switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.theme-switch-track {
+  display: flex;
+  align-items: center;
+  width: 44px;
+  height: 25px;
+  padding: 3px;
+  border: 1px solid var(--muted);
+  border-radius: 20px;
+  background: var(--surface-alt);
+}
+.theme-switch-thumb {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--surface);
+  transition: transform 160ms ease;
+}
+.theme-switch input:checked + .theme-switch-track {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.theme-switch input:checked + .theme-switch-track .theme-switch-thumb {
+  transform: translateX(19px);
+  background: var(--button-text);
+  color: var(--accent);
+}
+.theme-switch input:focus-visible + .theme-switch-track {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 3px;
+}
 .storage-note {
   display: flex;
   gap: 12px;
@@ -1955,6 +2073,13 @@ fieldset {
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   padding: 20px 0;
+}
+.demo-setting:has(+ .demo-setting) {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.demo-setting + .demo-setting {
+  margin-top: 0;
 }
 .rules-note h3 {
   display: flex;

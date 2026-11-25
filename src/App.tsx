@@ -70,6 +70,7 @@ import { makeRepository } from "./repository";
 import { parseBackup, serializeBackup } from "./backup";
 import { Dino } from "./components/Dino";
 import { HABIT_ICONS, HabitForm, MetricIcon } from "./components/HabitForm";
+import { IconButton } from "./components/IconButton";
 import { Modal } from "./components/Modal";
 import { MyDino } from "./components/MyDino";
 import { RecordModal, TaskModal } from "./components/ActivityModals";
@@ -77,6 +78,7 @@ import { RecordModal, TaskModal } from "./components/ActivityModals";
 const Insights = lazy(() => import("./components/Insights"));
 type Page = "today" | "habits" | "insights" | "dino";
 type Toast = { text: string; undo?: () => void };
+type Confirmation = { kind: "delete-habit"; habit: Habit } | { kind: "reset-demo" };
 const NAV = [
   { id: "today", label: "Today", icon: Home },
   { id: "habits", label: "Habits", icon: CalendarDays },
@@ -101,6 +103,8 @@ export function App() {
   const [habitForm, setHabitForm] = useState<Habit | "new" | null>(null);
   const [recording, setRecording] = useState<Habit | null>(null);
   const [settings, setSettings] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirmationError, setConfirmationError] = useState("");
   const [showWeeklyInfo, setShowWeeklyInfo] = useState(false);
   const [showHabitInfo, setShowHabitInfo] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -109,6 +113,7 @@ export function App() {
   const [celebrate, setCelebrate] = useState(false);
   const [taskTitle, setTaskTitle] = useState("");
   const [taskDate, setTaskDate] = useState(today);
+  const taskDateInput = useRef<HTMLInputElement>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [importing, setImporting] = useState<AppData | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -199,19 +204,22 @@ export function App() {
     }
   }
   async function saveHabit(config: HabitConfig) {
-    const habit: Habit =
-      habitForm && habitForm !== "new"
-        ? updatedHabit(habitForm, config, currentDate)
-        : {
-            ...config,
-            id: crypto.randomUUID(),
-            created_on: currentDate,
-            archived_on: null,
-            history: [habitVersion(config, currentDate)],
-            user_id: null,
-          };
+    if (habitForm && habitForm !== "new") {
+      const habit = updatedHabit(habitForm, config, currentDate);
+      await mutate(() => repository.updateHabit(habit));
+      notify("Habit updated.");
+      return;
+    }
+    const habit: Habit = {
+      ...config,
+      id: crypto.randomUUID(),
+      created_on: currentDate,
+      archived_on: null,
+      history: [habitVersion(config, currentDate)],
+      user_id: null,
+    };
     await mutate(() => repository.saveHabit(habit));
-    notify(habitForm === "new" ? "Habit created." : "Habit updated.");
+    notify("Habit created.");
   }
   async function record(habit: Habit, value: number) {
     if (!Number.isFinite(value) || value < 0 || value > 100000)
@@ -252,16 +260,43 @@ export function App() {
       archived_on: habit.archived_on ? null : currentDate,
       inactive_periods,
     };
-    await mutate(() => repository.saveHabit(changed));
+    await mutate(() => repository.updateHabit(changed));
     notify(
       habit.archived_on
         ? "Habit restored."
         : "Habit archived. Your history and XP are still available.",
       () => {
-        void mutate(() => repository.saveHabit(habit)).catch(() => {});
+        void mutate(() => repository.updateHabit(habit)).catch(() => {});
         setToast(null);
       },
     );
+  }
+  function openConfirmation(next: Confirmation) {
+    setConfirmationError("");
+    setConfirmation(next);
+  }
+  async function confirmChange() {
+    if (!confirmation) return;
+    setConfirmationError("");
+    try {
+      if (confirmation.kind === "delete-habit") {
+        await mutate(() => repository.deleteHabit(confirmation.habit.id));
+        notify("Habit deleted.");
+      } else {
+        if (!repository.resetDemo) return;
+        await mutate(repository.resetDemo);
+        setTaskTitle("");
+        setTaskDate(currentDate);
+        setSelectedDate(currentDate);
+        setSettings(false);
+        notify("Demo reset to sample data.");
+      }
+      setConfirmation(null);
+    } catch (e) {
+      setConfirmationError(
+        e instanceof Error ? e.message : "Could not save the change. Please try again.",
+      );
+    }
   }
   async function addTask(e: FormEvent) {
     e.preventDefault();
@@ -411,27 +446,48 @@ export function App() {
         {management ? (
           <div className="row-actions">
             {!habit.archived_on && (
-              <button
+              <IconButton
                 className="icon-button"
+                tooltip="Edit habit"
                 aria-label={`Edit ${habit.name}`}
                 disabled={busy}
                 onClick={() => setHabitForm(habit)}
               >
                 <Pencil size={17} />
-              </button>
+              </IconButton>
             )}
-            <button
+            <IconButton
               className="icon-button"
+              tooltip={habit.archived_on ? "Restore habit" : "Archive habit"}
               aria-label={`${habit.archived_on ? "Restore" : "Archive"} ${habit.name}`}
               disabled={busy}
               onClick={() => void archiveHabit(habit).catch(() => {})}
             >
               {habit.archived_on ? <RotateCcw size={18} /> : <Archive size={18} />}
-            </button>
+            </IconButton>
+            <IconButton
+              className="icon-button delete-habit-button"
+              tooltip="Delete habit"
+              aria-label={`Delete ${habit.name}`}
+              aria-haspopup="dialog"
+              disabled={busy}
+              onClick={() => openConfirmation({ kind: "delete-habit", habit })}
+            >
+              <Trash2 size={17} />
+            </IconButton>
           </div>
         ) : (
-          <button
+          <IconButton
             className={`complete-button ${done ? "checked" : ""}`}
+            tooltip={
+              metric === "check"
+                ? done
+                  ? "Undo check-in"
+                  : "Mark complete"
+                : done
+                  ? "Edit progress"
+                  : "Log progress"
+            }
             disabled={busy}
             aria-label={`${done ? "Edit progress for" : "Log"} ${c.name}`}
             aria-pressed={done}
@@ -447,7 +503,7 @@ export function App() {
             ) : (
               <Plus size={20} />
             )}
-          </button>
+          </IconButton>
         )}
       </article>
     );
@@ -477,14 +533,15 @@ export function App() {
             {dateLabel(task.date, { day: "numeric", month: "short" })}
           </span>
         )}
-        <button
+        <IconButton
           className="icon-button task-delete"
+          tooltip="Delete task"
           aria-label={`Delete ${task.title}`}
           disabled={busy}
           onClick={() => void deleteTask(task).catch(() => {})}
         >
           <Trash2 size={16} />
-        </button>
+        </IconButton>
       </div>
     );
   }
@@ -545,13 +602,14 @@ export function App() {
             <span>
               {repository.mode === "demo" ? "Demo workspace" : "Saved on this device"}
             </span>
-            <button
+            <IconButton
               className="icon-button"
+              tooltip="Settings"
               aria-label="Open settings"
               onClick={() => setSettings(true)}
             >
               <Settings2 size={18} />
-            </button>
+            </IconButton>
           </div>
         </div>
       </aside>
@@ -661,14 +719,18 @@ export function App() {
                     <div className="weekly-summary card">
                       <div className="section-heading">
                         <span className="eyebrow">THIS WEEK</span>
-                        <button
-                          className="icon-button info-button"
-                          aria-label="How weekly goals are calculated"
-                          aria-haspopup="dialog"
-                          onClick={() => setShowWeeklyInfo(true)}
-                        >
-                          <Info size={19} />
-                        </button>
+                        <div className="habit-header-actions">
+                          <BarChart3 size={20} className="muted" aria-hidden="true" />
+                          <IconButton
+                            className="icon-button info-button"
+                            tooltip="How weekly goals are calculated"
+                            aria-label="How weekly goals are calculated"
+                            aria-haspopup="dialog"
+                            onClick={() => setShowWeeklyInfo(true)}
+                          >
+                            <Info size={19} />
+                          </IconButton>
+                        </div>
                       </div>
                       <div
                         className="progress-ring"
@@ -722,14 +784,15 @@ export function App() {
                           </p>
                         </div>
                         <div className="habit-header-actions">
-                          <button
+                          <IconButton
                             className="icon-button info-button"
+                            tooltip="How habit tracking works"
                             aria-label="How habit tracking works"
                             aria-haspopup="dialog"
                             onClick={() => setShowHabitInfo(true)}
                           >
                             <Info size={19} />
-                          </button>
+                          </IconButton>
                           <label className="date-picker-button" title="Choose a date">
                             <CalendarDays size={18} />
                             <input
@@ -746,13 +809,15 @@ export function App() {
                         </div>
                       </div>
                       <div className="week-picker">
-                        <button
+                        <IconButton
                           className="icon-button"
+                          tooltip="Previous week"
+                          tooltipAlign="start"
                           aria-label="Previous week"
                           onClick={() => setSelectedDate(shiftDate(selectedDate, -7))}
                         >
                           <ChevronLeft size={17} />
-                        </button>
+                        </IconButton>
                         {dates.map((d) => (
                           <button
                             key={d}
@@ -781,8 +846,9 @@ export function App() {
                             />
                           </button>
                         ))}
-                        <button
+                        <IconButton
                           className="icon-button"
+                          tooltip="Next week"
                           disabled={shiftDate(weekStart(selectedDate), 7) > currentDate}
                           aria-label="Next week"
                           onClick={() =>
@@ -793,7 +859,7 @@ export function App() {
                           }
                         >
                           <ChevronRight size={17} />
-                        </button>
+                        </IconButton>
                       </div>
                       {selectedDate !== currentDate && (
                         <button
@@ -862,16 +928,32 @@ export function App() {
                           required
                           disabled={busy}
                         />
-                        <button
+                        <IconButton
                           aria-label="Add task"
+                          tooltip="Add task"
                           type="submit"
                           disabled={busy || !taskTitle.trim()}
                         >
                           <Plus size={20} />
-                        </button>
-                        <label className="task-add-date">
+                        </IconButton>
+                        <label
+                          className="task-add-date"
+                          onClick={(event) => {
+                            const input = taskDateInput.current;
+                            if (!input || input.disabled) return;
+                            if (document.activeElement !== input) input.focus();
+                            if (!input.showPicker) return;
+                            try {
+                              input.showPicker();
+                              event.preventDefault();
+                            } catch {
+                              // Keep the native control as a fallback.
+                            }
+                          }}
+                        >
                           Due date
                           <input
+                            ref={taskDateInput}
                             aria-label="New task date"
                             type="date"
                             required
@@ -1208,16 +1290,20 @@ export function App() {
                 <h3>Appearance</h3>
                 <p className="muted">The theme also applies to Dino and your charts.</p>
               </div>
-              <button
-                className="button secondary small"
-                aria-label={
-                  theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
-                }
-                onClick={toggleTheme}
-              >
-                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}{" "}
-                {theme === "dark" ? "Dark" : "Light"}
-              </button>
+              <label className="theme-switch">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={theme === "dark"}
+                  onChange={toggleTheme}
+                />
+                <span className="theme-switch-track" aria-hidden="true">
+                  <span className="theme-switch-thumb">
+                    {theme === "dark" ? <Moon size={13} /> : <Sun size={13} />}
+                  </span>
+                </span>
+                Dark mode
+              </label>
             </div>
             <div className="storage-note">
               <Download size={20} />
@@ -1266,6 +1352,23 @@ export function App() {
                 <ExternalLink size={19} />
               </a>
             </div>
+            {repository.resetDemo && (
+              <div className="setting-row demo-setting">
+                <div>
+                  <h3>Demo data</h3>
+                  <p className="muted">Start over with the sample habits and tasks.</p>
+                </div>
+                <button
+                  className="button secondary small"
+                  aria-haspopup="dialog"
+                  disabled={busy}
+                  onClick={() => openConfirmation({ kind: "reset-demo" })}
+                >
+                  <RotateCcw size={16} />
+                  Reset demo
+                </button>
+              </div>
+            )}
             <div className="rules-note">
               <h3>
                 <CircleHelp size={17} />
@@ -1280,6 +1383,48 @@ export function App() {
                 Jakarta time. Your theme preference is saved in this browser.
               </p>
             </div>
+          </div>
+        </Modal>
+      )}
+      {confirmation && (
+        <Modal
+          title={
+            confirmation.kind === "delete-habit"
+              ? "Delete this habit?"
+              : "Reset the demo?"
+          }
+          onClose={() => setConfirmation(null)}
+        >
+          <p className="muted">
+            {confirmation.kind === "delete-habit" ? (
+              <>
+                <strong>{confirmation.habit.name}</strong> and all its check-ins will be
+                permanently deleted. Dino’s XP will be recalculated.
+              </>
+            ) : (
+              "This replaces your demo habits, tasks, and history with the original sample data."
+            )}
+          </p>
+          {confirmationError && (
+            <p className="confirmation-error" role="alert">
+              {confirmationError}
+            </p>
+          )}
+          <div className="backup-buttons">
+            <button
+              className="button secondary"
+              disabled={busy}
+              onClick={() => setConfirmation(null)}
+            >
+              Cancel
+            </button>
+            <button
+              className="button destructive"
+              disabled={busy}
+              onClick={() => void confirmChange()}
+            >
+              {confirmation.kind === "delete-habit" ? "Delete habit" : "Reset demo"}
+            </button>
           </div>
         </Modal>
       )}
