@@ -29,6 +29,7 @@ import {
   type HabitConfig,
   type HabitIcon,
 } from "../domain";
+import { useDatePicker } from "../useDatePicker";
 import { Modal } from "./Modal";
 import { SelectField } from "./SelectField";
 
@@ -100,6 +101,8 @@ export function HabitForm({
     habit ? habitStart(habit) : currentDate,
   );
   const [error, setError] = useState("");
+  const { inputRef: startDateInput, pickerEvents: startDatePickerEvents } =
+    useDatePicker();
   function update<K extends keyof HabitConfig>(key: K, next: HabitConfig[K]) {
     setValue((v) => ({ ...v, [key]: next }));
   }
@@ -150,6 +153,9 @@ export function HabitForm({
             <label htmlFor="habit-start-date">Start date</label>
             <input
               id="habit-start-date"
+              ref={startDateInput}
+              className="habit-start-date"
+              {...startDatePickerEvents}
               type="date"
               value={startsOn}
               max={currentDate}

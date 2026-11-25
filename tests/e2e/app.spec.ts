@@ -378,16 +378,61 @@ test("habits can start earlier and keep previous check-ins when edited", async (
   await expect(history.getByRole("rowheader", { name: "Evening stretch" })).toBeVisible();
 });
 
-test("mobile Today and cross-year history dates fit their headings", async ({ page }) => {
+test("Start date opens from the whole field in both habit forms", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-25T04:00:00Z"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "New habit", exact: true }).click();
+  await page.getByLabel("Habit name").fill("Screen break");
+
+  const start = page.getByLabel("Start date", { exact: true });
+  const openPicker = page.locator(".habit-start-date:open");
+  const width = (await start.boundingBox())!.width;
+  await start.focus();
+  await expect(start).toBeFocused();
+  for (const x of [20, width / 2, width - 20]) {
+    await start.click({ position: { x, y: 20 } });
+    await expect(openPicker).toHaveCount(1);
+    await expect(start).not.toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(openPicker).toHaveCount(0);
+  }
+  await start.click();
+  await expect(openPicker).toHaveCount(1);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(start).toHaveValue("2026-11-24");
+  await page.getByRole("button", { name: "Create habit", exact: true }).click();
+
+  await page.getByRole("button", { name: "Habits", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Screen break", exact: true }).click();
+  await expect(start).toHaveValue("2026-11-24");
+  await start.click();
+  await expect(openPicker).toHaveCount(1);
+  await expect(start).not.toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(start).toHaveValue("2026-11-23");
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Screen break", exact: true }).click();
+  await expect(start).toHaveValue("2026-11-23");
+});
+
+test("Today headings and cross-year history dates fit phone, tablet, and desktop", async ({
+  page,
+}) => {
   await page.clock.setFixedTime(new Date("2026-12-30T04:00:00Z"));
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/?demo=1");
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width, height: 950 });
     await page.getByRole("button", { name: "Today", exact: true }).click();
     const todayHeader = page.locator(".page-heading .mobile-header-date");
     if (width <= 760) {
       await expect(todayHeader).toHaveText("Wednesday, 30 December 2026");
-      await expect(todayHeader).toBeVisible();
+      await expect(page.locator(".page-heading > div > :visible").first()).toHaveClass(
+        "mobile-header-date",
+      );
+      await expect(todayHeader.locator("time")).toHaveCSS("color", "rgb(68, 101, 25)");
       await expect(
         page.getByRole("navigation", { name: "Mobile navigation" }).locator("time"),
       ).toHaveCount(0);
@@ -397,6 +442,28 @@ test("mobile Today and cross-year history dates fit their headings", async ({ pa
     } else {
       await expect(todayHeader).toBeHidden();
       await expect(page.locator(".sidebar time")).toBeVisible();
+    }
+    const weekTitle = page.getByRole("heading", { name: "This Week", exact: true });
+    const habitTitle = page.getByRole("heading", { name: /Your habits/ });
+    const taskTitle = page.getByRole("heading", { name: /Daily to-do/ });
+    const titleStyle = await weekTitle.evaluate((heading) => {
+      const { fontSize, fontWeight } = getComputedStyle(heading);
+      return { fontSize, fontWeight };
+    });
+    for (const heading of [habitTitle, taskTitle]) {
+      await expect(heading).toHaveCSS("font-size", titleStyle.fontSize);
+      await expect(heading).toHaveCSS("font-weight", titleStyle.fontWeight);
+    }
+    if (width <= 580) {
+      const info = page.getByRole("button", { name: "How weekly goals are calculated" });
+      const headingBox = (await weekTitle.boundingBox())!;
+      const infoBox = (await info.boundingBox())!;
+      expect(infoBox.x - headingBox.x - headingBox.width).toBeLessThanOrEqual(8);
+      await info.click();
+      await expect(
+        page.getByRole("dialog", { name: "How weekly goals are calculated" }),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
     }
     await page.getByRole("button", { name: "Insights", exact: true }).click();
     const weekLabel = page.locator(".history-week-label");
