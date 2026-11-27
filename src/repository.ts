@@ -9,6 +9,39 @@ import {
 } from "./domain";
 import { parseBackup } from "./backup";
 
+const legacyDemoTasks = new Map([
+  ["Outline this week’s content", "Buy groceries"],
+  ["Record a Life at 30 video", "Reply to emails"],
+  ["Film extra footage", "Do the laundry"],
+]);
+const legacyDemoHabits = new Map([
+  ["00000000-0000-4000-8000-000000000001", ["Study something new", "Study"]],
+  ["00000000-0000-4000-8000-000000000002", ["Morning run", "Go for a run"]],
+]);
+const demoExamplesVersion = 1;
+
+function refreshDemoTitles(data: AppData): AppData {
+  return {
+    ...data,
+    habits: data.habits.map((habit) => {
+      const titles = legacyDemoHabits.get(habit.id);
+      if (!titles) return habit;
+      const [previous, next] = titles;
+      return {
+        ...habit,
+        name: habit.name === previous ? next : habit.name,
+        history: habit.history.map((version) =>
+          version.name === previous ? { ...version, name: next } : version,
+        ),
+      };
+    }),
+    tasks: data.tasks.map((task) => {
+      const title = legacyDemoTasks.get(task.title);
+      return title ? { ...task, title } : task;
+    }),
+  };
+}
+
 export interface Repository {
   mode: "demo" | "local";
   load(): Promise<AppData>;
@@ -28,7 +61,10 @@ function localRepository(demo = false): Repository {
   const demoData = () => createStarterData(today(), true);
   function write(data: AppData) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ version: 1, data }));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ version: 1, data, ...(demo ? { demoExamplesVersion } : {}) }),
+      );
     } catch {
       throw new Error(
         "Browser storage is full or disabled. Export a backup and try again.",
@@ -38,14 +74,26 @@ function localRepository(demo = false): Repository {
   const read = (): AppData => {
     const raw = localStorage.getItem(storageKey);
     if (raw) {
+      let data: AppData;
+      let needsDemoRefresh: boolean;
       try {
         const parsed = JSON.parse(raw);
-        return parseBackup(JSON.stringify({ app: "DinoHabits", ...parsed }));
+        data = parseBackup(JSON.stringify({ app: "DinoHabits", ...parsed }));
+        needsDemoRefresh = demo && parsed.demoExamplesVersion === undefined;
       } catch {
         throw new Error(
           "Could not read local data. Your original records are still saved. Try restoring a backup from Settings.",
         );
       }
+      if (needsDemoRefresh) {
+        data = refreshDemoTitles(data);
+        try {
+          write(data);
+        } catch {
+          // The refreshed demo can still be shown and saved on a later successful write.
+        }
+      }
+      return data;
     }
     const data: AppData = demo ? demoData() : { habits: [], logs: [], tasks: [] };
     write(data);

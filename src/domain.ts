@@ -299,7 +299,7 @@ export function validHabit(c: HabitConfig): boolean {
 export function createStarterData(date: string, demo = false): AppData {
   const configs: HabitConfig[] = [
     {
-      name: "Study something new",
+      name: demo ? "Study" : "Study something new",
       icon: "learn",
       color: "lime",
       metric: "duration",
@@ -310,7 +310,7 @@ export function createStarterData(date: string, demo = false): AppData {
       times_per_week: 3,
     },
     {
-      name: "Morning run",
+      name: demo ? "Go for a run" : "Morning run",
       icon: "run",
       color: "orange",
       metric: "count",
@@ -359,16 +359,14 @@ export function createStarterData(date: string, demo = false): AppData {
       }),
     );
   const tasks: Task[] = demo
-    ? ["Outline this week’s content", "Reply to emails", "Film extra footage"].map(
-        (title, i) => ({
-          id: crypto.randomUUID(),
-          title,
-          date: i === 2 ? shiftDate(date, -1) : date,
-          completed_at: null,
-          deleted_at: null,
-          user_id: null,
-        }),
-      )
+    ? ["Buy groceries", "Reply to emails", "Do the laundry"].map((title, i) => ({
+        id: crypto.randomUUID(),
+        title,
+        date: i === 2 ? shiftDate(date, -1) : date,
+        completed_at: null,
+        deleted_at: null,
+        user_id: null,
+      }))
     : [];
   return { habits, logs, tasks };
 }

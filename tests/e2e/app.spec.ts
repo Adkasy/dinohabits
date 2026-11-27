@@ -176,13 +176,74 @@ test("backup export/import restores data and demo stays isolated", async ({ page
     page.getByRole("button", { name: "Edit task Only in the demo" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: /Edit task Outline this week/ }),
+    page.getByRole("button", { name: "Edit task Buy groceries", exact: true }),
   ).toBeVisible();
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByText("0 / 100 XP", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Study something new", exact: true }),
+  ).toBeVisible();
+});
+
+test("saved demo examples refresh once without losing edits or progress", async ({
+  page,
+}) => {
+  const date = "2026-11-25";
+  await page.clock.setFixedTime(new Date(`${date}T04:00:00Z`));
+  const demoKey = "dinohabits:demo:v1";
+  const localKey = "dinohabits:local:v1";
+  const data = createStarterData(date, true);
+  const [study, run] = data.habits;
+  study.name = study.history[0].name = "Study something new";
+  run.name = run.history[0].name = "Walk the dog";
+  data.tasks[0].title = "Outline this week’s content";
+  data.tasks[1].title = "Record a Life at 30 video";
+  data.tasks[1].completed_at = `${date}T01:00:00Z`;
+  data.tasks[2].title = "Pick up a parcel";
+  const legacy = JSON.stringify({ version: 1, data });
+
+  await page.goto("/");
+  await page.evaluate(
+    ({ demoKey, localKey, legacy }) => {
+      localStorage.setItem(demoKey, legacy);
+      localStorage.setItem(localKey, legacy);
+    },
+    { demoKey, localKey, legacy },
+  );
+  await page.goto("/?demo=1");
+  await expect(page.getByRole("heading", { name: "Study", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Walk the dog", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Completed (1)" }).click();
+  await expect(
+    page.getByRole("button", { name: "Reopen Reply to emails" }),
+  ).toBeVisible();
+  const saved = await page.evaluate(
+    ({ demoKey, localKey }) => ({
+      demo: JSON.parse(localStorage.getItem(demoKey)!),
+      local: localStorage.getItem(localKey),
+    }),
+    { demoKey, localKey },
+  );
+  expect(saved.local).toBe(legacy);
+  expect(saved.demo.data).toEqual({
+    ...data,
+    habits: data.habits.map((habit) =>
+      habit.id === study.id
+        ? { ...habit, name: "Study", history: [{ ...habit.history[0], name: "Study" }] }
+        : habit,
+    ),
+    tasks: data.tasks.map((task, index) => ({
+      ...task,
+      title: ["Buy groceries", "Reply to emails", "Pick up a parcel"][index],
+    })),
+  });
+  expect(saved.demo.demoExamplesVersion).toBe(1);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Edit task Buy groceries" }),
   ).toBeVisible();
 });
 
