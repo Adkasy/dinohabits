@@ -4,7 +4,7 @@
 
 A responsive habit tracker and daily to-do list with a growing dinosaur companion. Designed to make consistency feel encouraging: habit completions earn XP, your dinosaur grows, and missed days never take away previous progress.
 
-The interface uses English and follows Jakarta time for daily and weekly tracking. Light and dark themes cover the entire experience, including charts and the original SVG dinosaur.
+The interface uses English and follows Jakarta time for daily and weekly tracking. Light and dark themes apply to the dashboard, charts, and Dino's surroundings.
 
 ![DinoHabits desktop dashboard](docs/screenshots/desktop-light.png)
 
@@ -64,7 +64,7 @@ Tests start their own local server on port 5174. To test an already running serv
 | Dates         | `Asia/Jakarta`; weeks start Monday; date-only calendar arithmetic                        |
 | Habit history | Effective-dated configurations and saved target snapshots                                |
 | Gamification  | XP derived from completed records, rather than incremented on every click                |
-| Visuals       | Original theme-aware SVG dinosaur; CSS animation respects reduced motion                 |
+| Visuals       | Original Dino illustrations and CSS animations that respect reduced motion               |
 | Charts        | Recharts, loaded only when opening Insights; data table available for the activity chart |
 | Typography    | Self-hosted Manrope; no external font request required                                   |
 | Verification  | Vitest, Playwright, and axe-core; GitHub Actions on PRs and main                         |
@@ -86,8 +86,6 @@ Screenshots use explicitly labeled sample data. They do not represent actual use
 
 `main` holds released code. Feature work uses short-lived branches such as `feat/dinohabits-v1`, conventional commit messages, and a pull request with validation evidence. CI checks core behavior, production builds, browser flows, and automated accessibility. Dependencies and GitHub Actions are pinned.
 
-The repository is private. Portfolio screenshots and the interactive demo can be shared independently; changing repository visibility is a separate owner decision.
-
 ## Design reference
 
-The neutral palette with lime accents takes inspiration from [Vinz's Habit Tracker UI on Dribbble](https://dribbble.com/shots/27250238-Mobile-App-UI-Design-Habit-Tracker-App). Layouts, interaction design, implementation, and the SVG dinosaur were developed for DinoHabits; no Dribbble artwork is bundled.
+The neutral palette with lime accents takes inspiration from Vinz's Habit Tracker UI. The layouts, interactions, and Dino illustrations were created for DinoHabits. [Design reference on Dribbble](https://dribbble.com/shots/27250238-Mobile-App-UI-Design-Habit-Tracker-App)
